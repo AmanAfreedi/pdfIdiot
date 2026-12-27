@@ -547,9 +547,9 @@ export const PageStage: React.FC<PageStageProps> = ({
 
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-1.5 text-[11px] font-medium text-[#64748B] tabular-nums">
+      <div className="mb-1.5 text-[11px] font-medium text-slate-300 tabular-nums">
         Page {pageIndex + 1} · {Math.round(effSize.widthPt)} × {Math.round(effSize.heightPt)} pt
-        {previewMode && <span className="ml-2 text-[#2563EB] font-semibold">Final PyMuPDF Preview</span>}
+        {previewMode && <span className="ml-2 text-emerald-300 font-semibold">Final PyMuPDF Preview</span>}
       </div>
 
       {/* Outer container sized to displayed rotated page dimensions */}

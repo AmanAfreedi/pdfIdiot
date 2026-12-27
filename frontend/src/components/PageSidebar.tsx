@@ -33,12 +33,12 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
 
   if (collapsed) {
     return (
-      <aside className="w-10 bg-[#FBF9F5] border border-[#161513]/[0.08] rounded-2xl flex flex-col items-center py-2 shrink-0 shadow-xs">
+      <aside className="w-10 obsidian-glass rounded-2xl flex flex-col items-center py-2 shrink-0">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Pages"
-          className="w-7 h-7 rounded-full text-[#3C3832] hover:bg-[#161513]/[0.06] flex items-center justify-center transition-colors"
+          className="w-7 h-7 rounded-full text-slate-200 hover:bg-white/15 flex items-center justify-center transition-colors"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -47,16 +47,16 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
   }
 
   return (
-    <aside className="w-[184px] bg-[#FBF9F5] border border-[#161513]/[0.08] rounded-2xl flex flex-col shrink-0 select-none overflow-hidden shadow-xs">
-      <div className="h-9 px-3 border-b border-[#161513]/[0.07] flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+    <aside className="w-[186px] obsidian-glass rounded-2xl flex flex-col shrink-0 select-none overflow-hidden">
+      <div className="h-9 px-3 border-b border-white/[0.10] flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
           Pages ({pages.length})
         </span>
         <button
           type="button"
           onClick={() => setCollapsed(true)}
           title="Collapse Pages"
-          className="w-6 h-6 rounded text-[#475569] hover:bg-[#F1F5F9] flex items-center justify-center"
+          className="w-6 h-6 rounded-full text-slate-300 hover:bg-white/15 flex items-center justify-center"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
@@ -89,15 +89,15 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
                 setOverIdx(null);
               }}
               onClick={() => onJumpToPage(p.page_uid)}
-              className={`group relative rounded-lg p-1.5 cursor-pointer transition-all border ${
+              className={`group relative rounded-xl p-1.5 cursor-pointer transition-all border ${
                 isActive
-                  ? 'border-[#9C6B30] bg-[#9C6B30]/10 shadow-xs'
-                  : 'border-transparent hover:bg-[#161513]/[0.04]'
-              } ${isOver ? 'ring-2 ring-[#9C6B30]' : ''}`}
+                  ? 'border-emerald-400/70 bg-emerald-500/15'
+                  : 'border-white/[0.06] bg-white/[0.04] hover:bg-white/[0.08]'
+              } ${isOver ? 'ring-2 ring-emerald-400' : ''}`}
             >
-              <div className="aspect-[3/4] bg-[#F8FAFC] rounded border border-[#E4E5E7] overflow-hidden flex items-center justify-center">
+              <div className="aspect-[3/4] bg-white rounded-lg overflow-hidden flex items-center justify-center shadow-sm">
                 {p.is_blank || !sessionId ? (
-                  <span className="text-[10px] text-[#94A3B8]">Blank</span>
+                  <span className="text-[10px] text-slate-400">Blank</span>
                 ) : (
                   <img
                     src={apiClient.pageThumbnailUrl(sessionId, p.source_doc_id, p.source_page_index, 48)}
@@ -109,8 +109,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
                 )}
               </div>
 
-              <div className="mt-1 flex items-center justify-between px-0.5">
-                <span className={`text-[11px] font-medium tabular-nums ${isActive ? 'text-[#7C5221]' : 'text-[#666057]'}`}>
+              <div className="mt-1.5 flex items-center justify-between px-0.5">
+                <span className={`text-[11px] font-semibold tabular-nums ${isActive ? 'text-emerald-300' : 'text-slate-300'}`}>
                   {idx + 1}
                 </span>
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -121,7 +121,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
                       e.stopPropagation();
                       rotatePage(p.page_uid, 90);
                     }}
-                    className="p-1 rounded hover:bg-[#E2E8F0] text-[#475569]"
+                    className="p-1 rounded hover:bg-white/15 text-slate-200"
                   >
                     <RotateCw className="w-3 h-3" />
                   </button>
@@ -132,7 +132,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
                       e.stopPropagation();
                       duplicatePage(p.page_uid);
                     }}
-                    className="p-1 rounded hover:bg-[#E2E8F0] text-[#475569]"
+                    className="p-1 rounded hover:bg-white/15 text-slate-200"
                   >
                     <Copy className="w-3 h-3" />
                   </button>
@@ -144,7 +144,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
                         e.stopPropagation();
                         deletePage(p.page_uid);
                       }}
-                      className="p-1 rounded hover:bg-[#FEE2E2] text-[#DC2626]"
+                      className="p-1 rounded hover:bg-red-500/25 text-red-300"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -156,21 +156,21 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
         })}
       </div>
 
-      <div className="p-2 border-t border-[#E4E5E7] space-y-1.5">
+      <div className="p-2 border-t border-white/[0.10] space-y-1.5">
         <button
           type="button"
           onClick={() => insertBlankPage()}
-          className="w-full h-8 rounded-lg border border-[#E4E5E7] bg-white hover:bg-[#F8FAFC] text-xs font-medium text-[#1E293B] flex items-center justify-center gap-1.5"
+          className="w-full h-8 rounded-xl glass-pill text-xs font-medium text-white flex items-center justify-center gap-1.5"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-3.5 h-3.5 text-emerald-300" />
           Blank Page
         </button>
         <button
           type="button"
           onClick={() => appendRef.current?.click()}
-          className="w-full h-8 rounded-lg border border-[#E4E5E7] bg-white hover:bg-[#F8FAFC] text-xs font-medium text-[#1E293B] flex items-center justify-center gap-1.5"
+          className="w-full h-8 rounded-xl glass-pill text-xs font-medium text-white flex items-center justify-center gap-1.5"
         >
-          <FilePlus className="w-3.5 h-3.5" />
+          <FilePlus className="w-3.5 h-3.5 text-[#E5CFA3]" />
           Append PDF
         </button>
         <input

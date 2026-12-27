@@ -25,24 +25,24 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#161513]/30 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[#FBF9F5] border border-[#161513]/10 rounded-3xl shadow-2xl w-full max-w-[400px] p-6 animate-fade-up">
+    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="obsidian-glass-strong rounded-3xl w-full max-w-[400px] p-6 animate-fade-up text-white">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-300/35 text-emerald-300 flex items-center justify-center">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-heading text-base font-semibold text-[#0F172A]">
+              <h2 className="font-heading text-base font-semibold text-white">
                 Password Required
               </h2>
-              <p className="text-xs text-[#475569] truncate max-w-[240px]">{filename}</p>
+              <p className="text-xs text-slate-300 truncate max-w-[240px]">{filename}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="text-[#475569] hover:text-[#0F172A] p-1 rounded-md"
+            className="text-slate-300 hover:text-white p-1 rounded-full hover:bg-white/10"
             aria-label="Cancel"
           >
             <X className="w-4 h-4" />
@@ -56,21 +56,21 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter PDF password"
             autoFocus
-            className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm text-[#0F172A] focus:border-[#2563EB]"
+            className="w-full rounded-xl glass-input px-3.5 py-2.5 text-sm outline-none"
           />
-          {error && <p className="text-xs text-[#DC2626]">{error}</p>}
+          {error && <p className="text-xs text-red-300">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={onCancel}
-              className="rounded-lg border border-[#E4E5E7] bg-white hover:bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#1E293B]"
+              className="rounded-full glass-pill px-4 py-2 text-sm text-white"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || !password}
-              className="rounded-full bg-[#161513] hover:bg-[#2C2A26] text-[#F4F1EA] px-5 py-2 text-sm font-medium disabled:opacity-60"
+              className="rounded-full emerald-glass-btn px-5 py-2 text-sm font-semibold disabled:opacity-60"
             >
               {loading ? 'Unlocking...' : 'Unlock'}
             </button>

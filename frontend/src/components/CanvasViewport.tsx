@@ -52,19 +52,19 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       {(isSigned || isRestricted || scannedCount > 0) && (
         <div className="max-w-[780px] mx-auto mb-4 space-y-2">
           {isSigned && (
-            <div className="flex items-center gap-2 rounded-lg bg-[#FEF3C7] border border-[#FCD34D] px-3 py-2 text-xs text-[#92400E]">
+            <div className="flex items-center gap-2 rounded-xl bg-amber-500/18 border border-amber-400/35 backdrop-blur-md px-3 py-2 text-xs text-amber-100">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               This PDF contains a digital signature. Exporting edits will invalidate the existing signature.
             </div>
           )}
           {isRestricted && (
-            <div className="flex items-center gap-2 rounded-lg bg-[#FEF3C7] border border-[#FCD34D] px-3 py-2 text-xs text-[#92400E]">
+            <div className="flex items-center gap-2 rounded-xl bg-amber-500/18 border border-amber-400/35 backdrop-blur-md px-3 py-2 text-xs text-amber-100">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               This PDF has editing restrictions. Exporting creates an unrestricted copy.
             </div>
           )}
           {scannedCount > 0 && (
-            <div className="flex items-center gap-2 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] px-3 py-2 text-xs text-[#1E40AF]">
+            <div className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 backdrop-blur-md px-3 py-2 text-xs text-emerald-100">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               {scannedCount} page(s) look like scanned images without selectable text (OCR is not included in V1).
             </div>
