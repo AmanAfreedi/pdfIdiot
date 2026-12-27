@@ -67,12 +67,12 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
   if (collapsed) {
     return (
-      <aside className="w-10 liquid-glass rounded-2xl flex flex-col items-center py-2 shrink-0">
+      <aside className="w-10 bg-[#FBF9F5] border border-[#161513]/[0.08] rounded-2xl flex flex-col items-center py-2 shrink-0 shadow-xs">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Inspector"
-          className="w-7 h-7 rounded-full text-[#334155] hover:bg-white/75 flex items-center justify-center transition-colors"
+          className="w-7 h-7 rounded-full text-[#3C3832] hover:bg-[#161513]/[0.06] flex items-center justify-center transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -95,10 +95,10 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
   const renderBadge = (status: 'exact' | 'subset' | 'fallback', displayName: string, missing: string[]) => {
     const style =
       status === 'exact'
-        ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]'
+        ? 'bg-[#1B4332]/10 text-[#1B4332] border-[#1B4332]/20'
         : status === 'subset'
-          ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
-          : 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]';
+          ? 'bg-[#9C6B30]/10 text-[#7C5221] border-[#9C6B30]/25'
+          : 'bg-[#A61B1B]/10 text-[#A61B1B] border-[#A61B1B]/20';
     const label = status === 'exact' ? 'Exact Font' : status === 'subset' ? 'Subset Font' : 'Fallback';
     return (
       <div className={`rounded-lg border px-2 py-1.5 text-[11px] ${style}`}>
@@ -885,9 +885,9 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                       className={`text-[9px] px-1.5 py-0.5 rounded font-semibold shrink-0 ${
                         f.extractable
                           ? f.is_subset
-                            ? 'bg-[#EFF6FF] text-[#1D4ED8]'
-                            : 'bg-[#DCFCE7] text-[#15803D]'
-                          : 'bg-[#FEF3C7] text-[#B45309]'
+                            ? 'bg-[#9C6B30]/12 text-[#7C5221]'
+                            : 'bg-[#1B4332]/12 text-[#1B4332]'
+                          : 'bg-[#A61B1B]/10 text-[#A61B1B]'
                       }`}
                     >
                       {f.extractable ? (f.is_subset ? 'SUBSET' : 'EXACT') : 'FALLBACK'}
@@ -921,8 +921,8 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
   }
 
   return (
-    <aside className="w-[276px] liquid-glass rounded-2xl flex flex-col shrink-0 overflow-hidden">
-      <div className="h-9 px-3 border-b border-black/[0.06] flex items-center justify-between">
+    <aside className="w-[276px] bg-[#FBF9F5] border border-[#161513]/[0.08] rounded-2xl flex flex-col shrink-0 overflow-hidden shadow-xs">
+      <div className="h-9 px-3 border-b border-[#161513]/[0.07] flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
           Inspector
         </span>

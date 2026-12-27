@@ -33,12 +33,12 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
 
   if (collapsed) {
     return (
-      <aside className="w-10 liquid-glass rounded-2xl flex flex-col items-center py-2 shrink-0">
+      <aside className="w-10 bg-[#FBF9F5] border border-[#161513]/[0.08] rounded-2xl flex flex-col items-center py-2 shrink-0 shadow-xs">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Pages"
-          className="w-7 h-7 rounded-full text-[#334155] hover:bg-white/75 flex items-center justify-center transition-colors"
+          className="w-7 h-7 rounded-full text-[#3C3832] hover:bg-[#161513]/[0.06] flex items-center justify-center transition-colors"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -47,8 +47,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
   }
 
   return (
-    <aside className="w-[184px] liquid-glass rounded-2xl flex flex-col shrink-0 select-none overflow-hidden">
-      <div className="h-9 px-3 border-b border-black/[0.06] flex items-center justify-between">
+    <aside className="w-[184px] bg-[#FBF9F5] border border-[#161513]/[0.08] rounded-2xl flex flex-col shrink-0 select-none overflow-hidden shadow-xs">
+      <div className="h-9 px-3 border-b border-[#161513]/[0.07] flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
           Pages ({pages.length})
         </span>
@@ -91,9 +91,9 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
               onClick={() => onJumpToPage(p.page_uid)}
               className={`group relative rounded-lg p-1.5 cursor-pointer transition-all border ${
                 isActive
-                  ? 'border-[#2563EB] bg-[#EFF6FF]/60 shadow-xs'
-                  : 'border-transparent hover:bg-[#F8FAFC]'
-              } ${isOver ? 'ring-2 ring-[#2563EB]' : ''}`}
+                  ? 'border-[#9C6B30] bg-[#9C6B30]/10 shadow-xs'
+                  : 'border-transparent hover:bg-[#161513]/[0.04]'
+              } ${isOver ? 'ring-2 ring-[#9C6B30]' : ''}`}
             >
               <div className="aspect-[3/4] bg-[#F8FAFC] rounded border border-[#E4E5E7] overflow-hidden flex items-center justify-center">
                 {p.is_blank || !sessionId ? (
@@ -110,7 +110,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
               </div>
 
               <div className="mt-1 flex items-center justify-between px-0.5">
-                <span className={`text-[11px] font-medium tabular-nums ${isActive ? 'text-[#2563EB]' : 'text-[#475569]'}`}>
+                <span className={`text-[11px] font-medium tabular-nums ${isActive ? 'text-[#7C5221]' : 'text-[#666057]'}`}>
                   {idx + 1}
                 </span>
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">

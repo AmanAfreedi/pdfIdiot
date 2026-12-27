@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   ChevronDown,
   Circle,
-  Download,
   Eraser,
   Eye,
   FileText,
@@ -23,12 +22,19 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import {
+  GlassActionButton,
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+} from '@/components/liquid-glass';
 import type { ActiveTool } from '../types/pdf';
 import { useEditorStore } from '../store/editorStore';
 
 interface TopBarProps {
   exporting: boolean;
-  onExport: () => void;
+  onExport: () => Promise<void>;
   onUploadImage: (file: File) => void;
   onFitWidth: () => void;
   onCloseDoc: () => void;
@@ -42,7 +48,6 @@ const SHAPE_TOOLS: { tool: ActiveTool; label: string; icon: React.ReactNode }[] 
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
-  exporting,
   onExport,
   onUploadImage,
   onFitWidth,
@@ -66,37 +71,31 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const isShapeActive = SHAPE_TOOLS.some((t) => t.tool === activeTool);
 
-  const toolBtn = (tool: ActiveTool, label: string, icon: React.ReactNode) => {
+  const toolItem = (tool: ActiveTool, label: string, icon: React.ReactNode) => {
     const active = activeTool === tool;
     return (
-      <button
+      <GlassButtonGroupItem
         key={tool}
-        type="button"
-        title={label}
         aria-label={label}
         aria-pressed={active}
+        title={label}
         onClick={() => setTool(tool)}
-        className={`h-8 w-8 rounded-full flex items-center justify-center transition-all duration-200 ${
-          active
-            ? 'bg-[#0071E3] text-white shadow-[0_4px_12px_-2px_rgba(0,113,227,0.45)] scale-105'
-            : 'text-[#334155] hover:bg-white/75 hover:text-[#0F172A]'
-        }`}
+        className={active ? '!bg-[#161513] !text-[#F4F1EA]' : ''}
       >
         {icon}
-      </button>
+      </GlassButtonGroupItem>
     );
   };
 
   return (
-    <div className="px-2 pt-2 pb-1.5 shrink-0 z-30">
-      <header className="h-[52px] liquid-glass-strong rounded-2xl px-3 flex items-center justify-between gap-2 select-none">
+    <header className="h-[58px] px-3 flex items-center justify-between gap-2 shrink-0 select-none z-30">
       {/* Left: Brand + Filename */}
-      <div className="flex items-center gap-2 min-w-0 max-w-[260px]">
+      <div className="flex items-center gap-2 min-w-0 max-w-[250px]">
         <button
           type="button"
           onClick={onCloseDoc}
-          title="Open another PDF"
-          className="h-8 w-8 rounded-lg bg-[#1E293B] text-white flex items-center justify-center shrink-0 hover:bg-[#0F172A] transition-colors"
+          title="Back to Home"
+          className="h-9 w-9 rounded-full bg-[#161513] text-[#F4F1EA] flex items-center justify-center shrink-0 hover:bg-[#2C2A26] transition-colors shadow-xs"
         >
           <FileText className="w-4 h-4" />
         </button>
@@ -105,55 +104,70 @@ export const TopBar: React.FC<TopBarProps> = ({
           value={filename}
           onChange={(e) => setFilename(e.target.value)}
           aria-label="Document filename"
-          className="text-sm font-medium text-[#0F172A] bg-transparent hover:bg-[#F1F5F9] focus:bg-white rounded px-1.5 py-1 truncate min-w-0 w-full border border-transparent focus:border-[#CBD5E1]"
+          className="text-sm font-medium text-[#161513] bg-transparent hover:bg-white/60 focus:bg-white rounded-lg px-2 py-1 truncate min-w-0 w-full border border-transparent focus:border-[#9C6B30]/40"
         />
         <button
           type="button"
           onClick={onCloseDoc}
-          title="Open different file"
-          className="h-7 w-7 rounded-md text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A] flex items-center justify-center shrink-0"
+          title="Open another PDF"
+          className="h-8 w-8 rounded-full text-[#666057] hover:bg-white/70 hover:text-[#161513] flex items-center justify-center shrink-0"
         >
-          <FolderOpen className="w-3.5 h-3.5" />
+          <FolderOpen className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Center: Undo/Redo + Tools */}
-      <div className="flex items-center gap-1 overflow-x-auto">
-        <button
-          type="button"
-          disabled={pastLen === 0}
-          onClick={undo}
-          title="Undo (Ctrl+Z)"
-          aria-label="Undo"
-          className="h-8 w-8 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] disabled:opacity-35"
-        >
-          <Undo2 className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          disabled={futureLen === 0}
-          onClick={redo}
-          title="Redo (Ctrl+Y)"
-          aria-label="Redo"
-          className="h-8 w-8 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] disabled:opacity-35"
-        >
-          <Redo2 className="w-4 h-4" />
-        </button>
+      {/* Center: Single unified WebGL2 GlassButtonGroup toolbar */}
+      <div className="flex items-center gap-2 overflow-x-auto py-1">
+        <GlassButtonGroup aria-label="Editing tools" size="sm">
+          <GlassButtonGroupItem
+            aria-label="Undo"
+            title="Undo (Ctrl+Z)"
+            disabled={pastLen === 0}
+            onClick={undo}
+          >
+            <Undo2 />
+          </GlassButtonGroupItem>
+          <GlassButtonGroupItem
+            aria-label="Redo"
+            title="Redo (Ctrl+Y)"
+            disabled={futureLen === 0}
+            onClick={redo}
+          >
+            <Redo2 />
+          </GlassButtonGroupItem>
+          <GlassButtonGroupSeparator />
+          {toolItem('select', 'Select / Edit Text', <MousePointer2 />)}
+          {toolItem('text', 'Add Text Box', <Type />)}
+          <GlassButtonGroupItem
+            aria-label="Insert Image"
+            title="Insert Image"
+            onClick={() => imageInputRef.current?.click()}
+          >
+            <ImagePlus />
+          </GlassButtonGroupItem>
 
-        <div className="h-5 w-px bg-[#E4E5E7] mx-1" />
+          <div className="relative flex items-center">
+            <GlassButtonGroupItem
+              aria-label="Shapes"
+              title="Shapes"
+              onClick={() => setShapesOpen((v) => !v)}
+              className={isShapeActive ? '!bg-[#161513] !text-[#F4F1EA]' : ''}
+            >
+              <span className="inline-flex items-center gap-0.5">
+                {SHAPE_TOOLS.find((t) => t.tool === activeTool)?.icon ?? <Square className="w-3.5 h-3.5" />}
+                <ChevronDown className="w-2.5 h-2.5" />
+              </span>
+            </GlassButtonGroupItem>
+          </div>
 
-        {toolBtn('select', 'Select / Edit Text', <MousePointer2 className="w-4 h-4" />)}
-        {toolBtn('text', 'Add Text Box', <Type className="w-4 h-4" />)}
+          {toolItem('draw', 'Draw / Signature', <PenTool />)}
+          {toolItem('highlight', 'Highlight Annotation', <Highlighter />)}
+          {toolItem('note', 'Sticky Note Annotation', <StickyNote />)}
+          {toolItem('whiteout', 'Whiteout / True Redact', <Eraser />)}
+          {toolItem('link', 'Add / Edit Link', <Link2 />)}
+          {toolItem('pan', 'Pan (or hold Space)', <Hand />)}
+        </GlassButtonGroup>
 
-        <button
-          type="button"
-          title="Insert Image"
-          aria-label="Insert Image"
-          onClick={() => imageInputRef.current?.click()}
-          className="h-8 w-8 rounded-lg flex items-center justify-center text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
-        >
-          <ImagePlus className="w-4 h-4" />
-        </button>
         <input
           ref={imageInputRef}
           type="file"
@@ -166,111 +180,71 @@ export const TopBar: React.FC<TopBarProps> = ({
           }}
         />
 
-        {/* Shapes dropdown */}
-        <div className="relative">
-          <button
-            type="button"
-            title="Shapes"
-            aria-label="Shapes"
-            onClick={() => setShapesOpen((v) => !v)}
-            className={`h-8 px-2 rounded-lg flex items-center gap-1 transition-colors ${
-              isShapeActive
-                ? 'bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#2563EB]/30'
-                : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
-            }`}
-          >
-            {SHAPE_TOOLS.find((t) => t.tool === activeTool)?.icon ?? <Square className="w-4 h-4" />}
-            <ChevronDown className="w-3 h-3" />
-          </button>
-          {shapesOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setShapesOpen(false)} />
-              <div className="absolute top-10 left-0 z-50 bg-white border border-[#E4E5E7] rounded-xl shadow-lg p-1 min-w-[140px]">
-                {SHAPE_TOOLS.map((st) => (
-                  <button
-                    key={st.tool}
-                    type="button"
-                    onClick={() => {
-                      setTool(st.tool);
-                      setShapesOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium ${
-                      activeTool === st.tool
-                        ? 'bg-[#EFF6FF] text-[#2563EB]'
-                        : 'text-[#1E293B] hover:bg-[#F1F5F9]'
-                    }`}
-                  >
-                    {st.icon}
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {toolBtn('draw', 'Draw / Signature', <PenTool className="w-4 h-4" />)}
-        {toolBtn('highlight', 'Highlight Annotation', <Highlighter className="w-4 h-4" />)}
-        {toolBtn('note', 'Sticky Note Annotation', <StickyNote className="w-4 h-4" />)}
-        {toolBtn('whiteout', 'Whiteout / True Redact', <Eraser className="w-4 h-4" />)}
-        {toolBtn('link', 'Add / Edit Link', <Link2 className="w-4 h-4" />)}
-        {toolBtn('pan', 'Pan (or hold Space)', <Hand className="w-4 h-4" />)}
+        {shapesOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setShapesOpen(false)} />
+            <div className="fixed top-[58px] left-1/2 -translate-x-1/2 z-50 bg-[#FBF9F5] border border-[#161513]/10 rounded-2xl shadow-xl p-1.5 min-w-[156px]">
+              {SHAPE_TOOLS.map((st) => (
+                <button
+                  key={st.tool}
+                  type="button"
+                  onClick={() => {
+                    setTool(st.tool);
+                    setShapesOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                    activeTool === st.tool
+                      ? 'bg-[#161513] text-[#F4F1EA]'
+                      : 'text-[#161513] hover:bg-[#161513]/[0.06]'
+                  }`}
+                >
+                  {st.icon}
+                  {st.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Right: Zoom + Preview Final + Export */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <div className="hidden md:flex items-center bg-[#F1F5F9] rounded-lg px-1 h-8">
-          <button
-            type="button"
-            title="Zoom out"
-            onClick={() => setZoom(zoom - 0.15)}
-            className="h-6 w-6 rounded flex items-center justify-center text-[#475569] hover:text-[#0F172A]"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onFitWidth}
-            title="Click to fit width"
-            className="px-1.5 text-xs font-medium text-[#1E293B] tabular-nums min-w-[46px]"
-          >
-            {Math.round(zoom * 100)}%
-          </button>
-          <button
-            type="button"
-            title="Zoom in"
-            onClick={() => setZoom(zoom + 0.15)}
-            className="h-6 w-6 rounded flex items-center justify-center text-[#475569] hover:text-[#0F172A]"
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-        </div>
+      {/* Right: Zoom + Preview Final + Droplet Export PDF */}
+      <div className="flex items-center gap-2 shrink-0">
+        <GlassButtonGroup aria-label="Zoom controls" size="sm" className="hidden md:inline-flex">
+          <GlassButtonGroupItem aria-label="Zoom out" onClick={() => setZoom(zoom - 0.15)}>
+            <ZoomOut />
+          </GlassButtonGroupItem>
+          <GlassButtonGroupItem aria-label="Fit width" onClick={onFitWidth}>
+            <span className="text-xs font-semibold tabular-nums px-1">{Math.round(zoom * 100)}%</span>
+          </GlassButtonGroupItem>
+          <GlassButtonGroupItem aria-label="Zoom in" onClick={() => setZoom(zoom + 0.15)}>
+            <ZoomIn />
+          </GlassButtonGroupItem>
+        </GlassButtonGroup>
 
-        <button
-          type="button"
+        <GlassButton
+          size="sm"
+          material={previewMode ? 'tinted' : 'clear'}
+          icon={<Eye />}
+          iconPosition="start"
           onClick={() => setPreviewMode(!previewMode)}
-          aria-pressed={previewMode}
-          className={`h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
-            previewMode
-              ? 'bg-[#0F172A] text-white shadow-sm'
-              : 'liquid-glass-pill text-[#0F172A]'
-          }`}
+          className={previewMode ? 'bg-[#1B4332] text-[#F4F1EA]' : ''}
         >
-          <Eye className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{previewMode ? 'Back to Edit' : 'Preview Final'}</span>
-        </button>
+          {previewMode ? 'Edit' : 'Preview'}
+        </GlassButton>
 
-        <button
-          type="button"
-          disabled={exporting}
-          onClick={onExport}
-          className="liquid-btn-primary h-8 px-3.5 rounded-full text-xs font-semibold flex items-center gap-1.5 disabled:opacity-60"
+        <GlassActionButton
+          material="tinted"
+          size="sm"
+          className="bg-[#161513] text-[#F4F1EA]"
+          pendingLabel="Exporting"
+          successLabel="Exported"
+          errorLabel="Retry"
+          resetAfter={2000}
+          onAction={onExport}
         >
-          <Download className="w-3.5 h-3.5" />
-          <span>{exporting ? 'Exporting...' : 'Export PDF'}</span>
-        </button>
+          Export PDF
+        </GlassActionButton>
       </div>
-      </header>
-    </div>
+    </header>
   );
 };

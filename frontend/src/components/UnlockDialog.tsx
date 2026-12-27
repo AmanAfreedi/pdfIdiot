@@ -25,8 +25,8 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F172A]/25 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="liquid-glass-strong rounded-3xl shadow-2xl w-full max-w-[400px] p-6 animate-fade-up">
+    <div className="fixed inset-0 z-50 bg-[#161513]/30 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-[#FBF9F5] border border-[#161513]/10 rounded-3xl shadow-2xl w-full max-w-[400px] p-6 animate-fade-up">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
@@ -70,7 +70,7 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
             <button
               type="submit"
               disabled={loading || !password}
-              className="rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2 text-sm font-medium disabled:opacity-60"
+              className="rounded-full bg-[#161513] hover:bg-[#2C2A26] text-[#F4F1EA] px-5 py-2 text-sm font-medium disabled:opacity-60"
             >
               {loading ? 'Unlocking...' : 'Unlock'}
             </button>
