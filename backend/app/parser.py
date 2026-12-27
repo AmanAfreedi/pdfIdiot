@@ -110,6 +110,46 @@ def _group_line_spans(spans: list[dict], extracted_fonts: dict[str, ExtractedFon
     return grouped
 
 
+def _sample_run_bg_hex(page: fitz.Page, bbox: tuple[float, float, float, float]) -> str:
+    pad = 2.0
+    cb = page.cropbox
+    unrot = fitz.Rect(
+        max(cb.x0, bbox[0] - pad),
+        max(cb.y0, bbox[1] - pad),
+        min(cb.x1, bbox[2] + pad),
+        min(cb.y1, bbox[3] + pad),
+    )
+    if unrot.is_empty or unrot.width < 2 or unrot.height < 2:
+        return "#FFFFFF"
+    clip_rect = (unrot * page.rotation_matrix) & page.rect
+    if clip_rect.is_empty or clip_rect.width < 2 or clip_rect.height < 2:
+        return "#FFFFFF"
+    try:
+        pix = page.get_pixmap(clip=clip_rect, dpi=48, alpha=False, annots=False)
+        w, h, n = pix.width, pix.height, pix.n
+        samples = pix.samples
+        if w < 2 or h < 2 or n < 3:
+            return "#FFFFFF"
+        border_rgb: list[tuple[int, int, int]] = []
+        for x in range(w):
+            for y in (0, h - 1):
+                idx = (y * w + x) * n
+                border_rgb.append((samples[idx], samples[idx + 1], samples[idx + 2]))
+        for y in range(1, h - 1):
+            for x in (0, w - 1):
+                idx = (y * w + x) * n
+                border_rgb.append((samples[idx], samples[idx + 1], samples[idx + 2]))
+        if not border_rgb:
+            return "#FFFFFF"
+        mid = len(border_rgb) // 2
+        mr = sorted(c[0] for c in border_rgb)[mid]
+        mg = sorted(c[1] for c in border_rgb)[mid]
+        mb = sorted(c[2] for c in border_rgb)[mid]
+        return f"#{mr:02X}{mg:02X}{mb:02X}"
+    except Exception:
+        return "#FFFFFF"
+
+
 def _extract_text_runs(
     page: fitz.Page,
     page_uid: str,
@@ -179,10 +219,17 @@ def _extract_text_runs(
                 if clean_text:
                     clean_fam, _ = strip_subset_prefix(base["font_name"])
                     _cls, is_bold, is_italic = classify_font(clean_fam, base["flags"])
+                    if base["font_id"] in extracted_fonts:
+                        desc = extracted_fonts[base["font_id"]].descriptor
+                        if is_bold and not desc.is_bold:
+                            desc.is_bold = True
+                        if is_italic and not desc.is_italic:
+                            desc.is_italic = True
+                    run_bbox = tuple(round(v, 2) for v in bbox)
                     runs.append(
                         TextRun(
                             id=f"{page_uid}_t{run_idx}",
-                            bbox=tuple(round(v, 2) for v in bbox),  # type: ignore[arg-type]
+                            bbox=run_bbox,  # type: ignore[arg-type]
                             origin=(round(base["origin"][0], 2), round(base["origin"][1], 2)),
                             text=clean_text,
                             is_multiline=is_multiline,
@@ -190,6 +237,7 @@ def _extract_text_runs(
                             font_name=base["font_name"],
                             font_size_pt=round(base["size"], 2),
                             color_hex=base["color_hex"],
+                            bg_fill_hex=_sample_run_bg_hex(page, run_bbox),  # type: ignore[arg-type]
                             is_bold=is_bold,
                             is_italic=is_italic,
                             line_height=line_height,
@@ -207,10 +255,17 @@ def _extract_text_runs(
                         continue
                     clean_fam, _ = strip_subset_prefix(seg["font_name"])
                     _cls, is_bold, is_italic = classify_font(clean_fam, seg["flags"])
+                    if seg["font_id"] in extracted_fonts:
+                        desc = extracted_fonts[seg["font_id"]].descriptor
+                        if is_bold and not desc.is_bold:
+                            desc.is_bold = True
+                        if is_italic and not desc.is_italic:
+                            desc.is_italic = True
+                    seg_bbox = tuple(round(v, 2) for v in seg["bbox"])
                     runs.append(
                         TextRun(
                             id=f"{page_uid}_t{run_idx}",
-                            bbox=tuple(round(v, 2) for v in seg["bbox"]),  # type: ignore[arg-type]
+                            bbox=seg_bbox,  # type: ignore[arg-type]
                             origin=(round(seg["origin"][0], 2), round(seg["origin"][1], 2)),
                             text=clean_text,
                             is_multiline=False,
@@ -218,6 +273,7 @@ def _extract_text_runs(
                             font_name=seg["font_name"],
                             font_size_pt=round(seg["size"], 2),
                             color_hex=seg["color_hex"],
+                            bg_fill_hex=_sample_run_bg_hex(page, seg_bbox),  # type: ignore[arg-type]
                             is_bold=is_bold,
                             is_italic=is_italic,
                             line_height=1.2,
@@ -260,6 +316,7 @@ def _extract_images(page: fitz.Page, page_uid: str) -> list[ImageBlock]:
 
 def _extract_links(page: fitz.Page, page_uid: str) -> list[LinkItem]:
     links: list[LinkItem] = []
+    derot = page.derotation_matrix
     for idx, lnk in enumerate(page.get_links()):
         rect = lnk.get("from")
         if not rect:
@@ -268,10 +325,12 @@ def _extract_links(page: fitz.Page, page_uid: str) -> list[LinkItem]:
         target_page = lnk.get("page")
         if uri is None and (target_page is None or target_page < 0):
             continue
+        # Convert rotated visual link rect into canonical unrotated PDF coords
+        unrot = (fitz.Rect(rect) * derot).normalize()
         links.append(
             LinkItem(
                 id=f"{page_uid}_lnk{idx}",
-                rect=(round(rect.x0, 2), round(rect.y0, 2), round(rect.x1, 2), round(rect.y1, 2)),
+                rect=(round(unrot.x0, 2), round(unrot.y0, 2), round(unrot.x1, 2), round(unrot.y1, 2)),
                 uri=uri,
                 target_page_index=int(target_page) if target_page is not None and target_page >= 0 else None,
             )
@@ -384,7 +443,7 @@ def parse_document(
 
     for page_idx, page in enumerate(doc):
         page_uid = f"{source_doc_id}_p{page_idx}"
-        rect = page.rect
+        unrot_rect = page.cropbox
         text_runs = _extract_text_runs(page, page_uid, extracted_fonts)
         images = _extract_images(page, page_uid)
         links = _extract_links(page, page_uid)
@@ -394,7 +453,7 @@ def parse_document(
             is_signed = True
 
         # Detect scanned image-only page
-        page_area = max(1.0, rect.width * rect.height)
+        page_area = max(1.0, unrot_rect.width * unrot_rect.height)
         large_img = any(((img.bbox[2] - img.bbox[0]) * (img.bbox[3] - img.bbox[1])) >= 0.6 * page_area for img in images)
         is_scanned_like = large_img and len(text_runs) == 0
         if is_scanned_like:
@@ -411,8 +470,8 @@ def parse_document(
                 page_uid=page_uid,
                 source_doc_id=source_doc_id,
                 source_page_index=page_idx,
-                width_pt=round(float(rect.width), 2),
-                height_pt=round(float(rect.height), 2),
+                width_pt=round(float(unrot_rect.width), 2),
+                height_pt=round(float(unrot_rect.height), 2),
                 rotation=int(page.rotation or 0),
                 is_scanned_like=is_scanned_like,
                 text_runs=text_runs,

@@ -43,6 +43,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
   const links = useEditorStore((s) => s.links);
   const formUpdates = useEditorStore((s) => s.formUpdates);
 
+  const ensureTextEdit = useEditorStore((s) => s.ensureTextEdit);
   const updateTextEdit = useEditorStore((s) => s.updateTextEdit);
   const deleteTextRun = useEditorStore((s) => s.deleteTextRun);
   const updateTextAddition = useEditorStore((s) => s.updateTextAddition);
@@ -133,8 +134,17 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
     bbox: BBox,
     bgFillHex?: string | null,
   ) => {
-    const patch = (p: Record<string, unknown>) =>
-      kind === 'text_edit' ? updateTextEdit(id, p) : updateTextAddition(id, p);
+    const patch = (p: Record<string, unknown>) => {
+      if (kind === 'text_edit') {
+        if (!textEdits[id]) {
+          const origRun = originalPagesByUid[pageUid]?.text_runs.find((r) => r.id === id);
+          if (origRun) ensureTextEdit(pageUid, origRun);
+        }
+        updateTextEdit(id, p);
+      } else {
+        updateTextAddition(id, p);
+      }
+    };
 
     const fontInfo = resolveFontDisplay(text, fontId, isBold, isItalic, fallbackFamily, fonts, loadedFontFamilies);
     const extractedList = Object.values(fonts);
@@ -781,6 +791,8 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                     field_name: orig.field_name,
                     field_type: orig.field_type,
                     value: e.target.checked,
+                    rect: orig.rect,
+                    export_value: orig.export_value,
                   })
                 }
                 className="accent-[#2563EB]"
@@ -799,6 +811,8 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                   field_name: orig.field_name,
                   field_type: orig.field_type,
                   value: e.target.value,
+                  rect: orig.rect,
+                  export_value: orig.export_value,
                 })
               }
               className="w-full rounded-lg border border-[#CBD5E1] px-2 py-1.5 text-xs"

@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import re
+import time
 from contextlib import asynccontextmanager
 from urllib.parse import quote
 
@@ -28,6 +29,7 @@ from app.sessions import MAX_UPLOAD_BYTES, SessionData, SessionStore
 
 store = SessionStore()
 _FALLBACKS_CACHE = discover_fallback_fonts()
+_last_sweep_at = 0.0
 
 
 @asynccontextmanager
@@ -60,10 +62,18 @@ app.add_middleware(
 
 def _safe_filename(name: str | None) -> str:
     base = (name or "edited.pdf").strip()
-    base = re.sub(r'[\\/:*?"<>|\r\n]+', "_", base)
+    base = re.sub(r'[\\/:*?"<>|\r\n;]+', "_", base)
     if not base.lower().endswith(".pdf"):
         base += ".pdf"
     return base
+
+
+def _ascii_header_filename(name: str) -> str:
+    ascii_name = name.encode("ascii", "ignore").decode("ascii").strip()
+    ascii_name = re.sub(r'["\\;\r\n]+', "_", ascii_name)
+    if not ascii_name or not ascii_name.lower().endswith(".pdf"):
+        ascii_name = "document.pdf"
+    return ascii_name
 
 
 def _validate_pdf_bytes(data: bytes) -> None:
@@ -178,6 +188,12 @@ async def create_session(
     except Exception:
         raise HTTPException(status_code=400, detail="Could not parse uploaded PDF.")
 
+    global _last_sweep_at
+    now = time.time()
+    if now - _last_sweep_at > 600:
+        _last_sweep_at = now
+        store.sweep_expired()
+
     session, _src_id = store.create_session(pdf_bytes, filename, locked=needs_pass)
     if needs_pass:
         return DocumentModel(
@@ -186,12 +202,18 @@ async def create_session(
             locked=True,
         )
 
-    return _build_document_model(session)
+    try:
+        return _build_document_model(session)
+    except Exception:
+        store.delete_session(session.session_id)
+        raise HTTPException(status_code=400, detail="Could not parse uploaded PDF.")
 
 
 @app.post("/api/sessions/{session_id}/unlock", response_model=DocumentModel)
 def unlock_session(session_id: str, payload: SessionUnlockRequest) -> DocumentModel:
     session = _get_session_or_404(session_id)
+    if not session.locked:
+        return _build_document_model(session)
     src_id = store.get_primary_source_doc_id(session)
     doc = fitz.open(session.source_docs[src_id])
     try:
@@ -231,7 +253,7 @@ def get_font(session_id: str, font_id: str):
         path=ef.binary_path,
         media_type=media_type,
         headers={
-            "X-Font-Family": ef.descriptor.base_family,
+            "X-Font-Family": quote(ef.descriptor.base_family, safe=" -_."),
             "X-Font-Is-Subset": "true" if ef.descriptor.is_subset else "false",
             "Cache-Control": "private, max-age=3600",
         },
@@ -281,7 +303,9 @@ def render_thumbnail(
 
 @app.post("/api/sessions/{session_id}/assets", response_model=AssetResponse)
 async def upload_asset(session_id: str, file: UploadFile = File(...)) -> AssetResponse:
-    _get_session_or_404(session_id)
+    session = _get_session_or_404(session_id)
+    if session.locked:
+        raise HTTPException(status_code=423, detail="PDF is password-protected.")
     data = await file.read(20 * 1024 * 1024 + 1)
     if len(data) > 20 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Image exceeds 20 MB limit.")
@@ -290,6 +314,7 @@ async def upload_asset(session_id: str, file: UploadFile = File(...)) -> AssetRe
         fmt = (img.format or "").upper()
         if fmt not in ("PNG", "JPEG", "WEBP"):
             raise HTTPException(status_code=400, detail="Only PNG, JPEG, and WebP images are supported.")
+        img.load()
         width, height = img.size
         mime_map = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
         mime_type = mime_map[fmt]
@@ -304,6 +329,9 @@ async def upload_asset(session_id: str, file: UploadFile = File(...)) -> AssetRe
 
 @app.get("/api/sessions/{session_id}/assets/{asset_id}")
 def get_asset(session_id: str, asset_id: str):
+    session = _get_session_or_404(session_id)
+    if session.locked:
+        raise HTTPException(status_code=423, detail="PDF is password-protected.")
     try:
         meta = store.get_asset(session_id, asset_id)
     except KeyError:
@@ -314,6 +342,8 @@ def get_asset(session_id: str, asset_id: str):
 @app.post("/api/sessions/{session_id}/append", response_model=AppendResponse)
 async def append_pdf(session_id: str, file: UploadFile = File(...)) -> AppendResponse:
     session = _get_session_or_404(session_id)
+    if session.locked:
+        raise HTTPException(status_code=423, detail="PDF is password-protected.")
     pdf_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
     _validate_pdf_bytes(pdf_bytes)
 
@@ -327,19 +357,26 @@ async def append_pdf(session_id: str, file: UploadFile = File(...)) -> AppendRes
     except Exception:
         raise HTTPException(status_code=400, detail="Could not parse appended PDF.")
 
-    src_id = store.add_source_doc(session_id, pdf_bytes)
+    import uuid
+    temp_src_id = uuid.uuid4().hex
     try:
         pages, extracted_fonts, _meta, warnings, _flags = parse_document(
-            doc, src_id, session.fonts_dir, _FALLBACKS_CACHE
+            doc, temp_src_id, session.fonts_dir, _FALLBACKS_CACHE
         )
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not parse appended PDF.")
     finally:
         doc.close()
 
+    # Only register doc bytes once parsing succeeds cleanly
+    doc_path = session.docs_dir / f"{temp_src_id}.pdf"
+    doc_path.write_bytes(pdf_bytes)
     with session.lock:
+        session.source_docs[temp_src_id] = doc_path
         session.extracted_fonts.update(extracted_fonts)
 
     return AppendResponse(
-        source_doc_id=src_id,
+        source_doc_id=temp_src_id,
         pages=pages,
         fonts={fid: ef.descriptor for fid, ef in extracted_fonts.items()},
         warnings=warnings,
@@ -370,12 +407,13 @@ def export_pdf(session_id: str, payload: ExportRequest):
         raise HTTPException(status_code=423, detail="PDF is password-protected.")
     pdf_bytes, warnings = build_edited_pdf(session, payload.ops)
     dl_name = _safe_filename(payload.filename or session.filename)
+    ascii_dl = _ascii_header_filename(dl_name)
     warn_header = json.dumps([w.model_dump() for w in warnings], ensure_ascii=True)
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f"attachment; filename=\"{dl_name}\"; filename*=UTF-8''{quote(dl_name)}",
+            "Content-Disposition": f"attachment; filename=\"{ascii_dl}\"; filename*=UTF-8''{quote(dl_name)}",
             "X-PdfStudio-Warnings": warn_header,
         },
     )

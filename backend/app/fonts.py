@@ -320,6 +320,35 @@ def extract_document_fonts(
     return extracted
 
 
+def _missing_chars_for_font(text: str, source: ExtractedFont) -> list[str]:
+    missing: list[str] = []
+    seen: set[str] = set()
+    if source.unicodes is not None:
+        for ch in text:
+            if ch in ("\n", "\r", "\t"):
+                continue
+            if ord(ch) not in source.unicodes and ch not in seen:
+                seen.add(ch)
+                missing.append(ch)
+        return missing
+
+    # When Unicode cmap is absent (e.g. Identity-H / symbol subset), probe via fitz.Font.has_glyph
+    if source.binary_path is not None and source.binary_path.exists():
+        try:
+            fobj = fitz.Font(fontbuffer=source.binary_path.read_bytes())
+            for ch in text:
+                if ch in ("\n", "\r", "\t"):
+                    continue
+                if not fobj.has_glyph(ord(ch)) and ch not in seen:
+                    seen.add(ch)
+                    missing.append(ch)
+            return missing
+        except Exception:
+            # Cannot verify coverage -> force fallback rather than silently dropping glyphs
+            return [ch for ch in text if ch not in ("\n", "\r", "\t")][:1] or ["?"]
+    return [ch for ch in text if ch not in ("\n", "\r", "\t")][:1] or ["?"]
+
+
 def _missing_chars_for_unicodes(text: str, unicodes: set[int] | None) -> list[str]:
     if unicodes is None:
         return []
@@ -374,7 +403,7 @@ def resolve_font_for_text(
                     and cand.pymupdf_usable
                     and cand.binary_path is not None
                 ):
-                    missing = _missing_chars_for_unicodes(text, cand.unicodes)
+                    missing = _missing_chars_for_font(text, cand)
                     if not missing:
                         status = "subset" if cdesc.is_subset else "exact"
                         return cand.binary_path, status, cdesc.base_family, [], BASE14_MAP[(cdesc.classification, requested_bold, requested_italic)]
@@ -385,7 +414,7 @@ def resolve_font_for_text(
 
         # Native variant matches requested bold/italic
         if source.pymupdf_usable and source.binary_path is not None and source.binary_path.exists():
-            missing = _missing_chars_for_unicodes(text, source.unicodes)
+            missing = _missing_chars_for_font(text, source)
             if not missing:
                 status = "subset" if desc.is_subset else "exact"
                 return source.binary_path, status, desc.base_family, [], BASE14_MAP[(desc.classification, requested_bold, requested_italic)]

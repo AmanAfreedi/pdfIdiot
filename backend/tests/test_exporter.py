@@ -285,3 +285,98 @@ def test_reorder_rotate_metadata_shapes_forms_and_preview(tmp_path: Path):
 
     png_bytes, _ = render_preview_png(session, 1, manifest, dpi=72)
     assert png_bytes.startswith(b"\x89PNG")
+
+
+def test_forward_goto_link_does_not_crash_export(tmp_path: Path):
+    doc = fitz.open()
+    doc.new_page(width=612, height=792)
+    doc.new_page(width=612, height=792)
+    raw = doc.tobytes()
+    doc.close()
+
+    store = SessionStore(base_dir=tmp_path)
+    session, doc_id = store.create_session(raw, "links.pdf")
+    assert doc_id is not None
+
+    manifest = EditManifest(
+        pages=[
+            PageSpec(page_uid=f"{doc_id}_p0", source_doc_id=doc_id, source_page_index=0),
+            PageSpec(page_uid=f"{doc_id}_p1", source_doc_id=doc_id, source_page_index=1),
+        ],
+        links=[
+            LinkEdit(
+                id="fwd1",
+                page_uid=f"{doc_id}_p0",
+                rect=(50, 50, 200, 80),
+                target_page_index=1,
+            ),
+            LinkEdit(
+                id="oob1",
+                page_uid=f"{doc_id}_p0",
+                rect=(50, 100, 200, 130),
+                target_page_index=99,
+            ),
+        ],
+    )
+    out_bytes, _ = build_edited_pdf(session, manifest)
+    out_doc = fitz.open(stream=out_bytes, filetype="pdf")
+    goto_links = [l for l in out_doc[0].get_links() if l.get("kind") == fitz.LINK_GOTO]
+    assert len(goto_links) == 1
+    assert goto_links[0]["page"] == 1
+    out_doc.close()
+
+
+def test_true_redact_removes_widget_note_and_works_on_rotated_page(tmp_path: Path):
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+    page.insert_text((80, 700), "ROTATED_SECRET", fontname="helv", fontsize=14)
+    w = fitz.Widget()
+    w.field_name = "secret_field"
+    w.field_type = fitz.PDF_WIDGET_TYPE_TEXT
+    w.rect = fitz.Rect(80, 650, 240, 675)
+    w.field_value = "TOP_SECRET_VALUE"
+    page.add_widget(w)
+    annot = page.add_text_annot((80, 620), "SECRET_NOTE_TEXT")
+    annot.update()
+    page.set_rotation(90)
+    raw = doc.tobytes()
+    doc.close()
+
+    store = SessionStore(base_dir=tmp_path)
+    session, doc_id = store.create_session(raw, "rot_redact.pdf")
+    assert doc_id is not None
+
+    src = fitz.open(stream=raw, filetype="pdf")
+    pages, _fonts, _m, _w, _f = parse_document(src, doc_id, session.fonts_dir)
+    src.close()
+
+    manifest = EditManifest(
+        pages=[
+            PageSpec(
+                page_uid=pages[0].page_uid,
+                source_doc_id=doc_id,
+                source_page_index=0,
+                width_pt=pages[0].width_pt,
+                height_pt=pages[0].height_pt,
+            )
+        ],
+        shapes=[
+            ShapeItem(
+                id="r1",
+                page_uid=pages[0].page_uid,
+                kind="whiteout",
+                true_redact=True,
+                bbox=(60, 600, 280, 740),
+                fill_hex="#000000",
+            )
+        ],
+    )
+    out_bytes, _ = build_edited_pdf(session, manifest)
+    out_doc = fitz.open(stream=out_bytes, filetype="pdf")
+    out_text = out_doc[0].get_text()
+    assert "ROTATED_SECRET" not in out_text
+    assert "TOP_SECRET_VALUE" not in out_text
+    assert list(out_doc[0].widgets() or []) == []
+    assert list(out_doc[0].annots() or []) == []
+    out_doc.close()
+

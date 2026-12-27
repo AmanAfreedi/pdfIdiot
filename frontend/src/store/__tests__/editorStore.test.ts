@@ -107,8 +107,17 @@ describe('editorStore', () => {
     store.duplicatePage('p2');
     expect(useEditorStore.getState().pages.length).toBe(3);
 
+    // Ensure duplicatePage remaps child element IDs so edits don't bleed across pages
+    store.duplicatePage('p1');
+    const stateAfterDup = useEditorStore.getState();
+    const dupSpec = stateAfterDup.pages.find((p) => p.page_uid.startsWith('dup_') && p.source_page_index === 0)!;
+    const dupDesc = stateAfterDup.originalPagesByUid[dupSpec.page_uid];
+    expect(dupDesc.text_runs[0].id).not.toBe(mockDoc.pages[0].text_runs[0].id);
+    expect(dupDesc.form_fields[0].id).not.toBe(mockDoc.pages[0].form_fields[0].id);
+
     store.deletePage('p1');
     store.deletePage('p2');
+    store.deletePage(dupSpec.page_uid);
     const lastId = useEditorStore.getState().pages[0].page_uid;
     store.deletePage(lastId);
     expect(useEditorStore.getState().pages.length).toBe(1);

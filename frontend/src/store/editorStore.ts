@@ -292,7 +292,7 @@ export const useEditorStore = create<EditorState>((set, get) => {
         line_height: run.line_height,
         letter_spacing: run.letter_spacing,
         deleted: false,
-        bg_fill_hex: null,
+        bg_fill_hex: run.bg_fill_hex ?? null,
       };
       set((s) => ({
         textEdits: { ...s.textEdits, [run.id]: created },
@@ -531,8 +531,19 @@ export const useEditorStore = create<EditorState>((set, get) => {
         const newUid = uid('dup');
         const dupSpec: PageSpec = { ...origSpec, page_uid: newUid };
         const origDesc = s.originalPagesByUid[pageUid];
-        const nextMap = origDesc
-          ? { ...s.originalPagesByUid, [newUid]: { ...origDesc, page_uid: newUid } }
+        const remappedDesc: PageDescriptor | undefined = origDesc
+          ? {
+              ...origDesc,
+              page_uid: newUid,
+              text_runs: origDesc.text_runs.map((r, i) => ({ ...r, id: `${newUid}_t${i}` })),
+              images: origDesc.images.map((im, i) => ({ ...im, id: `${newUid}_img${i}` })),
+              links: origDesc.links.map((ln, i) => ({ ...ln, id: `${newUid}_lnk${i}` })),
+              form_fields: origDesc.form_fields.map((fl, i) => ({ ...fl, id: `${newUid}_fld${i}` })),
+              annotations: origDesc.annotations.map((an, i) => ({ ...an, id: `${newUid}_ann${i}` })),
+            }
+          : undefined;
+        const nextMap = remappedDesc
+          ? { ...s.originalPagesByUid, [newUid]: remappedDesc }
           : s.originalPagesByUid;
         const nextPages = [...s.pages];
         nextPages.splice(idx + 1, 0, dupSpec);

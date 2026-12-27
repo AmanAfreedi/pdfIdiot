@@ -37,6 +37,87 @@ function uid(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function bboxesDiffer(a: BBox, b: BBox, eps = 0.05): boolean {
+  return (
+    Math.abs(a[0] - b[0]) > eps ||
+    Math.abs(a[1] - b[1]) > eps ||
+    Math.abs(a[2] - b[2]) > eps ||
+    Math.abs(a[3] - b[3]) > eps
+  );
+}
+
+function derotateDelta(dx: number, dy: number, rotDeg: number): [number, number] {
+  const norm = ((rotDeg % 360) + 360) % 360;
+  if (norm === 90) return [dy, -dx];
+  if (norm === 180) return [-dx, -dy];
+  if (norm === 270) return [-dy, dx];
+  return [dx, dy];
+}
+
+interface UncontrolledTextSurfaceProps {
+  value: string;
+  editing: boolean;
+  multiline: boolean;
+  style: React.CSSProperties;
+  onChange: (nextVal: string) => void;
+  onEndEdit: () => void;
+}
+
+const UncontrolledTextSurface: React.FC<UncontrolledTextSurfaceProps> = ({
+  value,
+  editing,
+  multiline,
+  style,
+  onChange,
+  onEndEdit,
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Sync DOM text only when entering edit mode or when not focused (e.g. undo/redo)
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (document.activeElement !== el && el.innerText !== value) {
+      el.innerText = value;
+    }
+  }, [value, editing]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !editing) return;
+    el.innerText = value;
+    el.focus();
+    const sel = window.getSelection();
+    if (sel) {
+      sel.selectAllChildren(el);
+      sel.collapseToEnd();
+    }
+  }, [editing]); // intentionally only on edit-mode toggle
+
+  return (
+    <div
+      ref={ref}
+      contentEditable={editing}
+      suppressContentEditableWarning
+      onInput={(e) => onChange(e.currentTarget.innerText)}
+      onBlur={() => {
+        if (editing) onEndEdit();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onEndEdit();
+        }
+      }}
+      style={{
+        ...style,
+        whiteSpace: multiline ? 'pre-wrap' : 'pre',
+      }}
+      className="outline-none w-full min-h-full leading-tight"
+    />
+  );
+};
+
 export const PageStage: React.FC<PageStageProps> = ({
   pageSpec,
   pageIndex,
@@ -81,7 +162,7 @@ export const PageStage: React.FC<PageStageProps> = ({
   const upsertFormUpdate = useEditorStore((s) => s.upsertFormUpdate);
   const pushHistorySnapshot = useEditorStore((s) => s.pushHistorySnapshot);
 
-  const stageRef = useRef<HTMLDivElement>(null);
+  const innerStageRef = useRef<HTMLDivElement>(null);
   const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
   const [draftRect, setDraftRect] = useState<BBox | null>(null);
   const [draftPoints, setDraftPoints] = useState<[number, number][] | null>(null);
@@ -96,11 +177,16 @@ export const PageStage: React.FC<PageStageProps> = ({
     startBBox: BBox;
     handle?: 'se' | 'e' | 's';
     pushed: boolean;
+    origRun?: PageDescriptor['text_runs'][number];
+    origImg?: PageDescriptor['images'][number];
   } | null>(null);
 
-  const effSize = effectivePageSize(pageSpec.width_pt, pageSpec.height_pt, pageSpec.rotation_delta);
-  const widthPx = ptToPx(effSize.widthPt, zoom);
-  const heightPx = ptToPx(effSize.heightPt, zoom);
+  const totalRot = ((pageSpec.rotation_delta % 360) + 360) % 360;
+  const effSize = effectivePageSize(pageSpec.width_pt, pageSpec.height_pt, totalRot);
+  const outerWidthPx = ptToPx(effSize.widthPt, zoom);
+  const outerHeightPx = ptToPx(effSize.heightPt, zoom);
+  const innerWidthPx = ptToPx(pageSpec.width_pt, zoom);
+  const innerHeightPx = ptToPx(pageSpec.height_pt, zoom);
 
   const puid = pageSpec.page_uid;
   const pageTextAdds = useMemo(() => textAdditions.filter((t) => t.page_uid === puid), [textAdditions, puid]);
@@ -120,22 +206,37 @@ export const PageStage: React.FC<PageStageProps> = ({
     return ys;
   }, [pageDesc, pageSpec.height_pt]);
 
+  // Maps viewport client coordinates into canonical unrotated PDF page points
   const clientToPdf = (clientX: number, clientY: number): [number, number] => {
-    const rect = stageRef.current?.getBoundingClientRect();
+    const rect = innerStageRef.current?.getBoundingClientRect();
     if (!rect) return [0, 0];
-    return [pxToPt(clientX - rect.left, zoom), pxToPt(clientY - rect.top, zoom)];
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const vx = pxToPt(clientX - cx, zoom);
+    const vy = pxToPt(clientY - cy, zoom);
+    const [ux, uy] = derotateDelta(vx, vy, totalRot);
+    return [ux + pageSpec.width_pt / 2, uy + pageSpec.height_pt / 2];
   };
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const drag = dragRef.current;
       if (!drag) return;
+      const rawDx = e.clientX - drag.startClient[0];
+      const rawDy = e.clientY - drag.startClient[1];
+      if (!drag.pushed && Math.hypot(rawDx, rawDy) < 2.5) return;
+
       if (!drag.pushed) {
         pushHistorySnapshot();
+        if (drag.targetKind === 'text_edit' && drag.origRun) {
+          ensureTextEdit(puid, drag.origRun);
+        } else if (drag.targetKind === 'image_edit' && drag.origImg) {
+          ensureImageEdit(puid, drag.origImg.id, drag.origImg.xref, drag.origImg.bbox);
+        }
         drag.pushed = true;
       }
-      const dxPt = pxToPt(e.clientX - drag.startClient[0], zoom);
-      const dyPt = pxToPt(e.clientY - drag.startClient[1], zoom);
+
+      const [dxPt, dyPt] = derotateDelta(pxToPt(rawDx, zoom), pxToPt(rawDy, zoom), totalRot);
       const [x0, y0, x1, y1] = drag.startBBox;
       let nextBBox: BBox;
 
@@ -179,12 +280,26 @@ export const PageStage: React.FC<PageStageProps> = ({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
     };
-  }, [zoom, snapTargetsX, snapTargetsY, pushHistorySnapshot, updateTextEdit, updateTextAddition, updateImageEdit, updateImageAddition, updateShape]);
+  }, [
+    zoom,
+    totalRot,
+    puid,
+    snapTargetsX,
+    snapTargetsY,
+    pushHistorySnapshot,
+    ensureTextEdit,
+    ensureImageEdit,
+    updateTextEdit,
+    updateTextAddition,
+    updateImageEdit,
+    updateImageAddition,
+    updateShape,
+  ]);
 
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (previewMode) return;
     setActivePageUid(puid);
-    if (e.target !== stageRef.current && (e.target as HTMLElement).dataset.role !== 'backdrop') {
+    if (e.target !== innerStageRef.current && (e.target as HTMLElement).dataset.role !== 'backdrop') {
       return;
     }
 
@@ -369,9 +484,8 @@ export const PageStage: React.FC<PageStageProps> = ({
           ? 'cursor-default'
           : 'cursor-crosshair';
 
-  // Effective merged annotations for this page (existing + edited + newly added)
   const visibleAnnotations = useMemo(() => {
-    const out: (AnnotationEdit & { isNew?: boolean })[] = [];
+    const out: AnnotationEdit[] = [];
     const seen = new Set<string>();
     for (const orig of pageDesc?.annotations ?? []) {
       const ov = annotations[orig.id];
@@ -383,6 +497,8 @@ export const PageStage: React.FC<PageStageProps> = ({
           id: orig.id,
           page_uid: puid,
           original_xref: orig.xref,
+          original_rect: orig.rect,
+          original_content: orig.content,
           kind: orig.kind,
           rect: orig.rect,
           content: orig.content,
@@ -393,13 +509,12 @@ export const PageStage: React.FC<PageStageProps> = ({
     }
     for (const item of Object.values(annotations)) {
       if (item.page_uid === puid && !seen.has(item.id) && !item.deleted) {
-        out.push({ ...item, isNew: true });
+        out.push(item);
       }
     }
     return out;
   }, [pageDesc, annotations, puid]);
 
-  // Effective merged links for this page
   const visibleLinks = useMemo(() => {
     const out: { id: string; rect: BBox; uri?: string | null; target_page_index?: number | null; original_rect?: BBox | null }[] = [];
     const seen = new Set<string>();
@@ -437,36 +552,51 @@ export const PageStage: React.FC<PageStageProps> = ({
         {previewMode && <span className="ml-2 text-[#2563EB] font-semibold">Final PyMuPDF Preview</span>}
       </div>
 
+      {/* Outer container sized to displayed rotated page dimensions */}
       <div
-        ref={stageRef}
-        onPointerDown={handleStagePointerDown}
-        onPointerMove={handleStagePointerMove}
-        onPointerUp={handleStagePointerUp}
-        style={{ width: widthPx, height: heightPx }}
-        className={`relative bg-white shadow-[0_8px_30px_rgba(15,23,42,0.12)] border border-[#CBD5E1]/70 overflow-hidden ${renderCursor}`}
+        style={{ width: outerWidthPx, height: outerHeightPx }}
+        className="relative bg-white shadow-[0_8px_30px_rgba(15,23,42,0.12)] border border-[#CBD5E1]/70 overflow-hidden flex items-center justify-center"
       >
-        {/* 1. Backdrop PNG */}
-        {backdropSrc ? (
-          <img
-            data-role="backdrop"
-            src={backdropSrc}
-            alt={`Page ${pageIndex + 1}`}
-            draggable={false}
-            style={{
-              width: previewMode ? widthPx : ptToPx(pageSpec.width_pt, zoom),
-              height: previewMode ? heightPx : ptToPx(pageSpec.height_pt, zoom),
-              transform: !previewMode && pageSpec.rotation_delta ? `rotate(${pageSpec.rotation_delta}deg)` : undefined,
-              transformOrigin: 'center center',
-            }}
-            className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
-          />
+        {previewMode ? (
+          backdropSrc ? (
+            <img
+              src={backdropSrc}
+              alt={`Page ${pageIndex + 1} Preview`}
+              draggable={false}
+              className="w-full h-full object-contain select-none"
+            />
+          ) : (
+            <div className="text-xs text-[#64748B]">Rendering final PDF preview...</div>
+          )
         ) : (
-          <div data-role="backdrop" className="absolute inset-0 bg-white pointer-events-none" />
-        )}
+          /* Centered unrotated page coordinate frame — backdrop & overlays rotate together */
+          <div
+            ref={innerStageRef}
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={handleStagePointerUp}
+            style={{
+              width: innerWidthPx,
+              height: innerHeightPx,
+              transform: totalRot ? `rotate(${totalRot}deg)` : undefined,
+              transformOrigin: 'center center',
+              flexShrink: 0,
+            }}
+            className={`relative bg-white ${renderCursor}`}
+          >
+            {/* 1. Backdrop PNG */}
+            {backdropSrc ? (
+              <img
+                data-role="backdrop"
+                src={backdropSrc}
+                alt={`Page ${pageIndex + 1}`}
+                draggable={false}
+                className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
+              />
+            ) : (
+              <div data-role="backdrop" className="absolute inset-0 bg-white pointer-events-none" />
+            )}
 
-        {/* Interactive layers hidden when showing actual exported PyMuPDF PNG preview */}
-        {!previewMode && (
-          <>
             {/* Snap guides */}
             {guides.x !== null && (
               <div
@@ -486,6 +616,7 @@ export const PageStage: React.FC<PageStageProps> = ({
               const edit = imageEdits[img.id];
               const deleted = edit?.deleted;
               const target = edit?.target_bbox ?? img.bbox;
+              const moved = edit ? bboxesDiffer(edit.target_bbox, img.bbox) : false;
               const origBox = bboxToStyle(img.bbox, zoom);
               const box = bboxToStyle(target, zoom);
               const replacementUrl = edit?.replacement_asset_id ? assetUrls[edit.replacement_asset_id] : null;
@@ -493,7 +624,7 @@ export const PageStage: React.FC<PageStageProps> = ({
 
               return (
                 <React.Fragment key={img.id}>
-                  {(deleted || replacementUrl || (edit && edit.target_bbox !== img.bbox)) && (
+                  {(deleted || replacementUrl || moved) && (
                     <div
                       className="absolute bg-white pointer-events-none"
                       style={{ left: origBox.left, top: origBox.top, width: origBox.width, height: origBox.height }}
@@ -505,15 +636,15 @@ export const PageStage: React.FC<PageStageProps> = ({
                         if (activeTool !== 'select') return;
                         e.stopPropagation();
                         setActivePageUid(puid);
-                        const ensured = ensureImageEdit(puid, img.id, img.xref, img.bbox);
                         selectObject({ kind: 'image_edit', id: img.id, page_uid: puid });
                         dragRef.current = {
                           kind: 'move',
                           targetKind: 'image_edit',
                           id: img.id,
                           startClient: [e.clientX, e.clientY],
-                          startBBox: [...ensured.target_bbox],
+                          startBBox: [...target],
                           pushed: false,
+                          origImg: img,
                         };
                       }}
                       style={{ left: box.left, top: box.top, width: box.width, height: box.height, opacity: edit?.opacity ?? 1 }}
@@ -536,6 +667,7 @@ export const PageStage: React.FC<PageStageProps> = ({
                               startBBox: [...target],
                               handle: 'se',
                               pushed: false,
+                              origImg: img,
                             };
                           }}
                           className="absolute -right-1.5 -bottom-1.5 w-3 h-3 rounded-full bg-white border-2 border-[#2563EB] cursor-nwse-resize"
@@ -597,7 +729,7 @@ export const PageStage: React.FC<PageStageProps> = ({
             {/* 3. Shapes & Freehand SVG layer */}
             <svg
               className="absolute inset-0 w-full h-full pointer-events-none z-10"
-              viewBox={`0 0 ${widthPx} ${heightPx}`}
+              viewBox={`0 0 ${innerWidthPx} ${innerHeightPx}`}
             >
               {pageShapes
                 .filter((s) => s.kind === 'line' || s.kind === 'arrow')
@@ -665,7 +797,6 @@ export const PageStage: React.FC<PageStageProps> = ({
                 }),
               )}
 
-              {/* Live freehand stroke preview */}
               {draftPoints && draftPoints.length >= 2 && (
                 <path
                   d={draftPoints
@@ -680,13 +811,14 @@ export const PageStage: React.FC<PageStageProps> = ({
               )}
             </svg>
 
-            {/* Box shapes (rect, ellipse, whiteout) */}
+            {/* Box shapes (rect, ellipse, whiteout) — whiteout/true_redact sit above content layers */}
             {pageShapes
               .filter((s) => (s.kind === 'rect' || s.kind === 'ellipse' || s.kind === 'whiteout') && s.bbox)
               .map((s) => {
                 const bbox = s.bbox!;
                 const box = bboxToStyle(bbox, zoom);
                 const selected = isSelected('shape', s.id);
+                const zClass = s.kind === 'whiteout' ? (selected ? 'z-[38]' : 'z-[35]') : selected ? 'z-20' : 'z-10';
                 return (
                   <div
                     key={s.id}
@@ -725,8 +857,8 @@ export const PageStage: React.FC<PageStageProps> = ({
                             : s.fill_hex ?? '#FFFFFF'
                           : s.fill_hex ?? 'transparent',
                     }}
-                    className={`absolute z-10 ${s.kind === 'whiteout' && s.true_redact ? 'true-redact-hatch' : ''} ${
-                      selected ? 'ring-2 ring-[#2563EB] z-20' : ''
+                    className={`absolute ${zClass} ${s.kind === 'whiteout' && s.true_redact ? 'true-redact-hatch' : ''} ${
+                      selected ? 'ring-2 ring-[#2563EB]' : ''
                     }`}
                   >
                     {s.kind === 'whiteout' && s.true_redact && (
@@ -755,9 +887,9 @@ export const PageStage: React.FC<PageStageProps> = ({
                 );
               })}
 
-            {/* Draft rect / line preview while dragging */}
+            {/* Draft previews */}
             {draftRect && (activeTool === 'line' || activeTool === 'arrow') && (
-              <svg className="absolute inset-0 w-full h-full pointer-events-none z-30">
+              <svg className="absolute inset-0 w-full h-full pointer-events-none z-40">
                 <line
                   x1={ptToPx(draftRect[0], zoom)}
                   y1={ptToPx(draftRect[1], zoom)}
@@ -778,7 +910,7 @@ export const PageStage: React.FC<PageStageProps> = ({
                   height: ptToPx(draftRect[3] - draftRect[1], zoom),
                   borderRadius: activeTool === 'ellipse' ? '9999px' : undefined,
                 }}
-                className="absolute border-2 border-dashed border-[#2563EB] bg-[#2563EB]/10 pointer-events-none z-30"
+                className="absolute border-2 border-dashed border-[#2563EB] bg-[#2563EB]/10 pointer-events-none z-40"
               />
             )}
 
@@ -802,6 +934,7 @@ export const PageStage: React.FC<PageStageProps> = ({
               const lineHeight = edit?.line_height ?? run.line_height;
               const letterSpacing = ptToPx(edit?.letter_spacing ?? run.letter_spacing, zoom);
               const align = edit?.align ?? run.align;
+              const maskBg = edit?.bg_fill_hex ?? run.bg_fill_hex ?? '#FFFFFF';
 
               const fontInfo = resolveFontDisplay(
                 textVal,
@@ -815,15 +948,15 @@ export const PageStage: React.FC<PageStageProps> = ({
 
               return (
                 <React.Fragment key={run.id}>
-                  {/* Local mask hiding original baked text when modified or deleted */}
-                  {isModified && (
+                  {/* Local sampled-background mask when actually edited, editing, or deleted */}
+                  {(isModified || editing) && (
                     <div
                       style={{
-                        left: origBox.left - 1,
-                        top: origBox.top - 1,
-                        width: origBox.width + 2,
-                        height: origBox.height + 2,
-                        backgroundColor: edit?.bg_fill_hex ?? '#FFFFFF',
+                        left: origBox.left - 0.5,
+                        top: origBox.top - 0.5,
+                        width: origBox.width + 1,
+                        height: origBox.height + 1,
+                        backgroundColor: maskBg,
                       }}
                       className="absolute pointer-events-none z-[12]"
                     />
@@ -835,20 +968,21 @@ export const PageStage: React.FC<PageStageProps> = ({
                         if (activeTool !== 'select' || editing) return;
                         e.stopPropagation();
                         setActivePageUid(puid);
-                        const ensured = ensureTextEdit(puid, run);
                         selectObject({ kind: 'text_edit', id: run.id, page_uid: puid });
                         dragRef.current = {
                           kind: 'move',
                           targetKind: 'text_edit',
                           id: run.id,
                           startClient: [e.clientX, e.clientY],
-                          startBBox: [...ensured.target_bbox],
+                          startBBox: [...activeBBox],
                           pushed: false,
+                          origRun: run,
                         };
                       }}
                       onDoubleClick={(e) => {
                         if (activeTool !== 'select') return;
                         e.stopPropagation();
+                        pushHistorySnapshot();
                         ensureTextEdit(puid, run);
                         selectObject({ kind: 'text_edit', id: run.id, page_uid: puid });
                         setEditingTextId(run.id);
@@ -863,7 +997,7 @@ export const PageStage: React.FC<PageStageProps> = ({
                       }}
                       className={`absolute z-[15] ${
                         editing
-                          ? 'outline outline-2 outline-[#2563EB] bg-white/75 z-30'
+                          ? 'outline outline-2 outline-[#2563EB] z-30'
                           : selected
                             ? 'outline outline-1.5 outline-[#2563EB] z-20'
                             : activeTool === 'select'
@@ -871,33 +1005,11 @@ export const PageStage: React.FC<PageStageProps> = ({
                               : 'pointer-events-none'
                       }`}
                     >
-                      {isModified || editing ? (
-                        <div
-                          contentEditable={editing}
-                          suppressContentEditableWarning
-                          ref={(el) => {
-                            if (el && editing && document.activeElement !== el) {
-                              el.focus();
-                              const sel = window.getSelection();
-                              if (sel) {
-                                sel.selectAllChildren(el);
-                                sel.collapseToEnd();
-                              }
-                            }
-                          }}
-                          onInput={(e) => {
-                            const val = e.currentTarget.innerText;
-                            updateTextEdit(run.id, { new_text: val }, false);
-                          }}
-                          onBlur={() => {
-                            if (editing) setEditingTextId(null);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
-                              e.stopPropagation();
-                              setEditingTextId(null);
-                            }
-                          }}
+                      {(isModified || editing) && (
+                        <UncontrolledTextSurface
+                          value={textVal}
+                          editing={editing}
+                          multiline={edit?.is_multiline ?? run.is_multiline}
                           style={{
                             fontFamily: fontInfo.cssFamily,
                             fontSize: `${fontSizePx}px`,
@@ -908,27 +1020,25 @@ export const PageStage: React.FC<PageStageProps> = ({
                             lineHeight,
                             letterSpacing: `${letterSpacing}px`,
                             textAlign: align,
-                            whiteSpace: (edit?.is_multiline ?? run.is_multiline) ? 'pre-wrap' : 'pre',
                           }}
-                          className="outline-none w-full min-h-full leading-tight"
-                        >
-                          {textVal}
-                        </div>
-                      ) : null}
+                          onChange={(val) => updateTextEdit(run.id, { new_text: val }, false)}
+                          onEndEdit={() => setEditingTextId(null)}
+                        />
+                      )}
 
                       {selected && !editing && (
                         <div
                           onPointerDown={(e) => {
                             e.stopPropagation();
-                            const cur = ensureTextEdit(puid, run);
                             dragRef.current = {
                               kind: 'resize',
                               targetKind: 'text_edit',
                               id: run.id,
                               startClient: [e.clientX, e.clientY],
-                              startBBox: [...cur.target_bbox],
+                              startBBox: [...activeBBox],
                               handle: 'e',
                               pushed: false,
+                              origRun: run,
                             };
                           }}
                           title="Drag to resize width"
@@ -974,28 +1084,23 @@ export const PageStage: React.FC<PageStageProps> = ({
                   }}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
+                    pushHistorySnapshot();
                     selectObject({ kind: 'text_add', id: ta.id, page_uid: puid });
                     setEditingTextId(ta.id);
                   }}
                   style={{ left: box.left, top: box.top, width: box.width, minHeight: box.height, opacity: ta.opacity }}
                   className={`absolute z-20 ${
                     editing
-                      ? 'outline outline-2 outline-[#2563EB] bg-white/80 z-30'
+                      ? 'outline outline-2 outline-[#2563EB] z-30'
                       : selected
                         ? 'outline outline-1.5 outline-[#2563EB]'
                         : 'hover:outline hover:outline-1 hover:outline-[#2563EB]/50'
                   }`}
                 >
-                  <div
-                    contentEditable={editing}
-                    suppressContentEditableWarning
-                    ref={(el) => {
-                      if (el && editing && document.activeElement !== el) {
-                        el.focus();
-                      }
-                    }}
-                    onInput={(e) => updateTextAddition(ta.id, { new_text: e.currentTarget.innerText }, false)}
-                    onBlur={() => editing && setEditingTextId(null)}
+                  <UncontrolledTextSurface
+                    value={ta.new_text}
+                    editing={editing}
+                    multiline
                     style={{
                       fontFamily: fontInfo.cssFamily,
                       fontSize: `${ptToPx(ta.font_size_pt, zoom)}px`,
@@ -1006,12 +1111,10 @@ export const PageStage: React.FC<PageStageProps> = ({
                       lineHeight: ta.line_height,
                       letterSpacing: `${ptToPx(ta.letter_spacing, zoom)}px`,
                       textAlign: ta.align,
-                      whiteSpace: 'pre-wrap',
                     }}
-                    className="outline-none w-full min-h-full"
-                  >
-                    {ta.new_text}
-                  </div>
+                    onChange={(val) => updateTextAddition(ta.id, { new_text: val }, false)}
+                    onEndEdit={() => setEditingTextId(null)}
+                  />
                   {selected && !editing && (
                     <div
                       onPointerDown={(e) => {
@@ -1033,7 +1136,7 @@ export const PageStage: React.FC<PageStageProps> = ({
               );
             })}
 
-            {/* 5. Annotations (highlights, sticky notes, freetext) */}
+            {/* 5. Annotations */}
             {visibleAnnotations.map((ann) => {
               const box = bboxToStyle(ann.rect, zoom);
               const selected = isSelected('annotation', ann.id);
@@ -1058,11 +1161,7 @@ export const PageStage: React.FC<PageStageProps> = ({
                 );
               }
               return (
-                <div
-                  key={ann.id}
-                  style={{ left: box.left, top: box.top }}
-                  className="absolute z-30"
-                >
+                <div key={ann.id} style={{ left: box.left, top: box.top }} className="absolute z-30">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -1157,6 +1256,8 @@ export const PageStage: React.FC<PageStageProps> = ({
                         field_name: fld.field_name,
                         field_type: fld.field_type,
                         value: e.target.checked,
+                        rect: fld.rect,
+                        export_value: fld.export_value,
                       });
                     }}
                     style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
@@ -1181,6 +1282,8 @@ export const PageStage: React.FC<PageStageProps> = ({
                         field_name: fld.field_name,
                         field_type: fld.field_type,
                         value: e.target.value,
+                        rect: fld.rect,
+                        export_value: fld.export_value,
                       });
                     }}
                     style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
@@ -1214,6 +1317,8 @@ export const PageStage: React.FC<PageStageProps> = ({
                         field_name: fld.field_name,
                         field_type: fld.field_type,
                         value: fld.export_value || true,
+                        rect: fld.rect,
+                        export_value: fld.export_value,
                       });
                     }}
                     style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
@@ -1238,6 +1343,8 @@ export const PageStage: React.FC<PageStageProps> = ({
                       field_name: fld.field_name,
                       field_type: fld.field_type,
                       value: e.target.value,
+                      rect: fld.rect,
+                      export_value: fld.export_value,
                     })
                   }
                   style={{
@@ -1254,7 +1361,7 @@ export const PageStage: React.FC<PageStageProps> = ({
                 />
               );
             })}
-          </>
+          </div>
         )}
       </div>
     </div>

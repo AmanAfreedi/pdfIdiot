@@ -157,7 +157,7 @@ export function resolveFontDisplay(
   }
 
   const loadedName = loadedFamilies[desc.font_id];
-  if (desc.extractable && loadedName) {
+  if (desc.extractable && loadedName && desc.supported_unicode_ranges !== null) {
     const missing = checkMissingGlyphs(text, desc.supported_unicode_ranges);
     if (missing.length === 0) {
       return {

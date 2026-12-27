@@ -49,13 +49,17 @@ def sample_background_color(
     background color. Returns (rgb_0_to_1, is_complex_bg).
     """
     pad = 2.0
-    pr = page.rect
-    sample_rect = fitz.Rect(
-        max(pr.x0, bbox[0] - pad),
-        max(pr.y0, bbox[1] - pad),
-        min(pr.x1, bbox[2] + pad),
-        min(pr.y1, bbox[3] + pad),
+    cb = page.cropbox
+    unrot = fitz.Rect(
+        max(cb.x0, bbox[0] - pad),
+        max(cb.y0, bbox[1] - pad),
+        min(cb.x1, bbox[2] + pad),
+        min(cb.y1, bbox[3] + pad),
     )
+    if unrot.is_empty or unrot.width < 2 or unrot.height < 2:
+        return (1.0, 1.0, 1.0), False
+
+    sample_rect = (unrot * page.rotation_matrix) & page.rect
     if sample_rect.is_empty or sample_rect.width < 2 or sample_rect.height < 2:
         return (1.0, 1.0, 1.0), False
 
@@ -173,7 +177,7 @@ def _draw_text_block(
     step_y = font_size_pt * max(0.95, line_height)
     baseline_y = y0 + font_size_pt * asc
 
-    tw = fitz.TextWriter(page.rect, opacity=max(0.0, min(1.0, opacity)))
+    tw = fitz.TextWriter(page.cropbox, opacity=max(0.0, min(1.0, opacity)))
     shape = page.new_shape() if is_underline else None
     max_x_reached = x0
     final_y = baseline_y
@@ -221,8 +225,8 @@ def _draw_text_block(
 
     desc = abs(font_obj.descender) if font_obj.descender else 0.2
     final_bbox = (x0, y0, max(x1, max_x_reached), max(y1, final_y + font_size_pt * desc))
-    pr = page.rect
-    crossed = final_bbox[2] > pr.x1 - 4 or final_bbox[3] > pr.y1 - 4 or final_bbox[0] < pr.x0 + 2
+    cb = page.cropbox
+    crossed = final_bbox[2] > cb.x1 - 4 or final_bbox[3] > cb.y1 - 4 or final_bbox[0] < cb.x0 + 2
     return crossed, final_bbox
 
 
@@ -302,19 +306,46 @@ def _draw_freehand(page: fitz.Page, item: FreehandItem) -> None:
         shape.commit()
 
 
+def _rect_close(a: fitz.Rect, b: tuple[float, float, float, float], tol: float = 3.0) -> bool:
+    return (
+        abs(a.x0 - b[0]) <= tol
+        and abs(a.y0 - b[1]) <= tol
+        and abs(a.x1 - b[2]) <= tol
+        and abs(a.y1 - b[3]) <= tol
+    )
+
+
 def _apply_annotations(page: fitz.Page, edits: list[AnnotationEdit]) -> None:
-    existing_by_xref: dict[int, fitz.Annot] = {}
-    for annot in page.annots() or []:
-        existing_by_xref[int(annot.xref)] = annot
+    if not edits:
+        return
+    annot_type_to_kind = {
+        fitz.PDF_ANNOT_TEXT: "note",
+        fitz.PDF_ANNOT_HIGHLIGHT: "highlight",
+        fitz.PDF_ANNOT_FREE_TEXT: "freetext",
+    }
+    existing = list(page.annots() or [])
+    removed_xrefs: set[int] = set()
+
+    # Match existing copied annotations by (kind, rounded rect, content) because insert_pdf reassigns xrefs
+    for edit in edits:
+        if edit.original_rect is None and edit.original_xref is None:
+            continue
+        target_rect = edit.original_rect or edit.rect
+        for annot in existing:
+            axref = int(annot.xref)
+            if axref in removed_xrefs:
+                continue
+            akind = annot_type_to_kind.get(annot.type[0] if annot.type else -1)
+            if akind != edit.kind:
+                continue
+            if _rect_close(annot.rect, target_rect, tol=4.0):
+                acontent = str((annot.info or {}).get("content", "") or "")
+                if edit.original_content is None or acontent == edit.original_content:
+                    page.delete_annot(annot)
+                    removed_xrefs.add(axref)
+                    break
 
     for edit in edits:
-        if edit.original_xref is not None and edit.original_xref in existing_by_xref:
-            existing_annot = existing_by_xref[edit.original_xref]
-            if edit.deleted:
-                page.delete_annot(existing_annot)
-                continue
-            page.delete_annot(existing_annot)
-
         if edit.deleted:
             continue
 
@@ -335,47 +366,60 @@ def _apply_annotations(page: fitz.Page, edits: list[AnnotationEdit]) -> None:
             annot.update()
 
 
-def _apply_links(page: fitz.Page, edits: list[LinkEdit]) -> None:
+def _apply_links(page: fitz.Page, edits: list[LinkEdit], total_pages: int) -> None:
     if not edits:
         return
-    # Remove matching original links that were edited/deleted
+    rot_m = page.rotation_matrix
+    # Remove matching original links that were edited/deleted (get_links uses rotated visual coords)
     for edit in edits:
         if edit.original_rect is not None:
-            orig_r = fitz.Rect(edit.original_rect)
+            orig_vis = (fitz.Rect(edit.original_rect) * rot_m).normalize()
             for lnk in list(page.get_links()):
                 fr = lnk.get("from")
-                if fr and abs(fr.x0 - orig_r.x0) < 2 and abs(fr.y0 - orig_r.y0) < 2:
+                if fr and abs(fr.x0 - orig_vis.x0) < 4 and abs(fr.y0 - orig_vis.y0) < 4:
                     page.delete_link(lnk)
     for edit in edits:
         if edit.deleted:
             continue
-        r = fitz.Rect(edit.rect)
+        r_vis = (fitz.Rect(edit.rect) * rot_m).normalize()
         if edit.uri:
-            page.insert_link({"kind": fitz.LINK_URI, "from": r, "uri": edit.uri})
-        elif edit.target_page_index is not None and edit.target_page_index >= 0:
-            page.insert_link({"kind": fitz.LINK_GOTO, "from": r, "page": edit.target_page_index})
+            page.insert_link({"kind": fitz.LINK_URI, "from": r_vis, "uri": edit.uri})
+        elif edit.target_page_index is not None and 0 <= edit.target_page_index < total_pages:
+            page.insert_link({"kind": fitz.LINK_GOTO, "from": r_vis, "page": edit.target_page_index})
 
 
 def _apply_form_updates(page: fitz.Page, updates: list[FormUpdate]) -> None:
     if not updates:
         return
-    by_xref = {u.xref: u for u in updates if u.xref > 0}
-    by_name = {u.field_name: u for u in updates if u.field_name}
-
     for w in page.widgets() or []:
-        # insert_pdf() reassigns widget xrefs, so match by xref first, then field_name
-        upd = by_xref.get(int(w.xref)) or by_name.get(str(w.field_name))
-        if upd is None:
+        matched: FormUpdate | None = None
+        for u in updates:
+            if u.field_name != str(w.field_name):
+                continue
+            if u.rect is not None:
+                if _rect_close(w.rect, u.rect, tol=4.0):
+                    matched = u
+                    break
+            elif w.field_type == fitz.PDF_WIDGET_TYPE_RADIOBUTTON and u.export_value is not None:
+                try:
+                    if w.on_state() == u.export_value:
+                        matched = u
+                        break
+                except Exception:
+                    pass
+            else:
+                matched = u
+        if matched is None:
             continue
         if w.field_type == fitz.PDF_WIDGET_TYPE_CHECKBOX:
-            w.field_value = bool(upd.value)
+            w.field_value = bool(matched.value)
         elif w.field_type == fitz.PDF_WIDGET_TYPE_RADIOBUTTON:
-            if isinstance(upd.value, bool):
-                w.field_value = w.on_state() if upd.value else "Off"
+            if isinstance(matched.value, bool):
+                w.field_value = w.on_state() if matched.value else "Off"
             else:
-                w.field_value = str(upd.value) if upd.value is not None else "Off"
+                w.field_value = str(matched.value) if matched.value is not None else "Off"
         else:
-            w.field_value = "" if upd.value is None else str(upd.value)
+            w.field_value = "" if matched.value is None else str(matched.value)
         w.update()
 
 
@@ -401,6 +445,7 @@ def _assemble_page_edits(
     annots: list[AnnotationEdit] = [e for e in manifest.annotations if e.page_uid == puid]
 
     # Step 2a: Scoped redaction pass for modified/deleted text (preserves images & vector graphics)
+    cb = page.cropbox
     has_text_redactions = False
     for te in text_edits:
         fill_rgb = _hex_to_rgb(te.bg_fill_hex) if te.bg_fill_hex else None
@@ -416,8 +461,8 @@ def _assemble_page_edits(
                     )
                 )
         r = fitz.Rect(te.original_bbox)
-        # Tiny vertical buffer so descenders/ascenders redact cleanly
-        r = fitz.Rect(r.x0 - 0.5, r.y0 - 0.5, r.x1 + 0.5, r.y1 + 0.5) & page.rect
+        # Vertical buffer only so tight inline mixed-style neighbors aren't clipped
+        r = fitz.Rect(r.x0, r.y0 - 0.5, r.x1, r.y1 + 0.5) & cb
         if not r.is_empty:
             page.add_redact_annot(r, fill=fill_rgb)
             has_text_redactions = True
@@ -432,7 +477,7 @@ def _assemble_page_edits(
     has_img_redactions = False
     for ie in img_edits:
         if ie.deleted or ie.replacement_asset_id or ie.target_bbox != ie.original_bbox:
-            r = fitz.Rect(ie.original_bbox) & page.rect
+            r = fitz.Rect(ie.original_bbox) & cb
             if not r.is_empty:
                 page.add_redact_annot(r, fill=None)
                 has_img_redactions = True
@@ -443,18 +488,7 @@ def _assemble_page_edits(
             graphics=fitz.PDF_REDACT_LINE_ART_NONE,
         )
 
-    # Step 2c: Scoped True Redact pass (permanently removes text, images, and vector graphics)
     true_redacts = [s for s in shapes if s.kind == "whiteout" and s.true_redact and s.bbox]
-    if true_redacts:
-        for s in true_redacts:
-            r = fitz.Rect(s.bbox) & page.rect
-            if not r.is_empty:
-                fill_rgb = _hex_to_rgb(s.fill_hex, (0.0, 0.0, 0.0))
-                page.add_redact_annot(r, fill=fill_rgb)
-        page.apply_redactions(
-            images=fitz.PDF_REDACT_IMAGE_REMOVE,
-            graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED,
-        )
 
     # Step 3: Draw replacement & added text
     for te in text_edits:
@@ -577,10 +611,38 @@ def _assemble_page_edits(
     for fh in freehands:
         _draw_freehand(page, fh)
 
-    # Step 6: Annotations, links, and form fields
+    # Step 6: Annotations and form fields (links run in second pass after all pages exist)
     _apply_annotations(page, annots)
-    _apply_links(page, links)
     _apply_form_updates(page, forms)
+
+    # Step 6b: True Redact final pass — permanently removes text, images, vector graphics,
+    # widgets, annotations, and newly-drawn/edited items intersecting the redaction rect.
+    if true_redacts:
+        rot_m = page.rotation_matrix
+        redact_rects: list[fitz.Rect] = []
+        for s in true_redacts:
+            r = fitz.Rect(s.bbox) & cb
+            if not r.is_empty:
+                redact_rects.append(r)
+                fill_rgb = _hex_to_rgb(s.fill_hex, (0.0, 0.0, 0.0))
+                page.add_redact_annot(r, fill=fill_rgb)
+        # Remove intersecting widgets, annotations, and links explicitly
+        for w in list(page.widgets() or []):
+            if any(w.rect.intersects(rr) for rr in redact_rects):
+                page.delete_widget(w)
+        for a in list(page.annots() or []):
+            if (a.type[0] if a.type else -1) == fitz.PDF_ANNOT_REDACT:
+                continue
+            if any(a.rect.intersects(rr) for rr in redact_rects):
+                page.delete_annot(a)
+        for lnk in list(page.get_links()):
+            fr = lnk.get("from")
+            if fr and any(fr.intersects((rr * rot_m).normalize()) for rr in redact_rects):
+                page.delete_link(lnk)
+        page.apply_redactions(
+            images=fitz.PDF_REDACT_IMAGE_REMOVE,
+            graphics=fitz.PDF_REDACT_LINE_ART_REMOVE_IF_TOUCHED,
+        )
 
     # Apply rotation delta if requested (after drawing in unrotated coordinates)
     if page_spec.rotation_delta % 360 != 0:
@@ -634,6 +696,13 @@ def _build_edited_doc(session: SessionData, manifest: EditManifest) -> tuple[fit
                     out_page = out_doc.new_page(width=pspec.width_pt, height=pspec.height_pt)
 
             _assemble_page_edits(out_doc, out_page, pspec, out_idx, session, manifest, fallbacks, warnings)
+
+        # Second pass: apply links once all output pages exist so forward LINK_GOTO targets work
+        total_pages = len(out_doc)
+        for out_idx, pspec in enumerate(page_specs):
+            page_links = [e for e in manifest.links if e.page_uid == pspec.page_uid]
+            if page_links:
+                _apply_links(out_doc[out_idx], page_links, total_pages)
 
         # Metadata
         if manifest.metadata is not None:

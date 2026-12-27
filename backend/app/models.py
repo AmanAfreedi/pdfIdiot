@@ -38,6 +38,7 @@ class TextRun(BaseModel):
     font_name: str
     font_size_pt: float
     color_hex: str = "#000000"
+    bg_fill_hex: str | None = None
     is_bold: bool = False
     is_italic: bool = False
     line_height: float = 1.2
@@ -234,12 +235,16 @@ class FormUpdate(BaseModel):
     field_name: str
     field_type: str
     value: str | bool | None = None
+    rect: BBox | None = None
+    export_value: str | None = None
 
 
 class AnnotationEdit(BaseModel):
     id: str
     page_uid: str
     original_xref: int | None = None
+    original_rect: BBox | None = None
+    original_content: str | None = None
     kind: Literal["note", "highlight", "freetext"]
     rect: BBox
     content: str = ""

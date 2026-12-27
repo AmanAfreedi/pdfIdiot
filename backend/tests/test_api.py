@@ -153,3 +153,15 @@ def test_invalid_and_oversized_uploads_rejected(monkeypatch):
     monkeypatch.setattr(main_module, "MAX_UPLOAD_BYTES", 32)
     big = client.post("/api/sessions", files={"file": ("big.pdf", b"%PDF-1.4 " + b"x" * 100, "application/pdf")})
     assert big.status_code == 413
+
+
+def test_unicode_export_filename_does_not_crash():
+    r = client.post("/api/sessions?blank=true")
+    assert r.status_code == 200
+    data = r.json()
+    sid = data["session_id"]
+    manifest = {"pages": [{"page_uid": data["pages"][0]["page_uid"], "source_doc_id": data["pages"][0]["source_doc_id"], "source_page_index": 0}]}
+    ex = client.post(f"/api/sessions/{sid}/export", json={"ops": manifest, "filename": "Report — résumé;最終.pdf"})
+    assert ex.status_code == 200
+    assert ex.content.startswith(b"%PDF-")
+    client.delete(f"/api/sessions/{sid}")

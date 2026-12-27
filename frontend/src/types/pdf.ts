@@ -32,6 +32,7 @@ export interface TextRun {
   font_name: string;
   font_size_pt: number;
   color_hex: string;
+  bg_fill_hex?: string | null;
   is_bold: boolean;
   is_italic: boolean;
   line_height: number;
@@ -226,12 +227,16 @@ export interface FormUpdate {
   field_name: string;
   field_type: string;
   value: string | boolean | null;
+  rect?: BBox | null;
+  export_value?: string | null;
 }
 
 export interface AnnotationEdit {
   id: string;
   page_uid: string;
   original_xref?: number | null;
+  original_rect?: BBox | null;
+  original_content?: string | null;
   kind: 'note' | 'highlight' | 'freetext';
   rect: BBox;
   content: string;
