@@ -392,10 +392,10 @@ export function App() {
         <div
           className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 rounded-full frost-glass-strong px-4 py-2 text-xs font-medium flex items-center gap-2 ${
             toast.kind === 'success'
-              ? 'text-[#1D1D1F]'
+              ? 'text-[#1A7F37] border-[#34C759]/30'
               : toast.kind === 'warn'
-                ? 'text-amber-900 border-amber-600/25'
-                : 'text-[#B00012] border-[#D70015]/25'
+                ? 'text-[#9A5100] border-[#FF9500]/35'
+                : 'text-[#C81E1E] border-[#FF3B30]/35'
           }`}
         >
           {toast.kind === 'success' ? (

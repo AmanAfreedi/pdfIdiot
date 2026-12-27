@@ -91,9 +91,9 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
               onClick={() => onJumpToPage(p.page_uid)}
               className={`group relative rounded-xl p-1.5 cursor-pointer transition-all border ${
                 isActive
-                  ? 'border-[#1D1D1F] bg-white/90 shadow-xs'
-                  : 'border-transparent hover:bg-white/60'
-              } ${isOver ? 'ring-2 ring-[#1D1D1F]' : ''}`}
+                  ? 'border-[#007AFF] bg-white/80 shadow-[0_4px_14px_-4px_rgba(0,122,255,0.28)] ring-2 ring-[#007AFF]/18'
+                  : 'border-transparent hover:bg-white/55'
+              } ${isOver ? 'ring-2 ring-[#007AFF]' : ''}`}
             >
               <div className="aspect-[3/4] bg-white rounded-lg border border-black/[0.06] overflow-hidden flex items-center justify-center">
                 {p.is_blank || !sessionId ? (
@@ -110,7 +110,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
               </div>
 
               <div className="mt-1.5 flex items-center justify-between px-0.5">
-                <span className={`text-[11px] font-semibold tabular-nums ${isActive ? 'text-[#1D1D1F]' : 'text-[#6E6E73]'}`}>
+                <span className={`text-[11px] font-semibold tabular-nums ${isActive ? 'text-[#007AFF]' : 'text-[#636366]'}`}>
                   {idx + 1}
                 </span>
                 <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -162,15 +162,15 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({ onAppendPdf, onJumpToP
           onClick={() => insertBlankPage()}
           className="w-full h-8 rounded-full frost-pill text-xs font-medium text-[#1D1D1F] flex items-center justify-center gap-1.5"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-3.5 h-3.5 text-[#007AFF]" />
           Blank Page
         </button>
         <button
           type="button"
           onClick={() => appendRef.current?.click()}
-          className="w-full h-8 rounded-full frost-pill text-xs font-medium text-[#1D1D1F] flex items-center justify-center gap-1.5"
+          className="w-full h-8 rounded-full frost-pill text-xs font-medium text-[#0066D6] flex items-center justify-center gap-1.5"
         >
-          <FilePlus className="w-3.5 h-3.5" />
+          <FilePlus className="w-3.5 h-3.5 text-[#007AFF]" />
           Append PDF
         </button>
         <input

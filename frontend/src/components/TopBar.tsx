@@ -70,7 +70,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const isShapeActive = SHAPE_TOOLS.some((t) => t.tool === activeTool);
 
-  const toolItem = (tool: ActiveTool, label: string, icon: React.ReactNode) => {
+  const toolItem = (tool: ActiveTool, label: string, icon: React.ReactNode, accent?: string) => {
     const active = activeTool === tool;
     return (
       <GlassButtonGroupItem
@@ -79,7 +79,11 @@ export const TopBar: React.FC<TopBarProps> = ({
         aria-pressed={active}
         title={label}
         onClick={() => setTool(tool)}
-        className={active ? '!bg-[#1D1D1F] !text-white' : '!text-[#424245] hover:!text-[#1D1D1F]'}
+        className={
+          active
+            ? `${accent ?? '!bg-[#007AFF]'} !text-white shadow-xs`
+            : '!text-[#3A3A3C] hover:!text-[#007AFF]'
+        }
       >
         {icon}
       </GlassButtonGroupItem>
@@ -88,16 +92,16 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <div className="px-3 pt-2.5 pb-1.5 shrink-0 z-30">
-      {/* Redesigned macOS Preview / Apple Frost Unified Navbar */}
-      <header className="h-[52px] frost-glass-strong rounded-full pl-2.5 pr-2 flex items-center justify-between gap-3 select-none">
-        {/* Left: Home mark + clean filename + subtle page pill */}
-        <div className="flex items-center gap-2 min-w-0 max-w-[260px]">
+      {/* Authentic iOS Liquid Glass Unified Editor Navbar */}
+      <header className="h-[54px] frost-glass-strong ios-sheen rounded-full pl-2.5 pr-2 flex items-center justify-between gap-3 select-none">
+        {/* Left: Gradient Home mark + clean filename + tinted page pill */}
+        <div className="relative z-10 flex items-center gap-2 min-w-0 max-w-[260px]">
           <button
             type="button"
             onClick={onCloseDoc}
             title="Back to Home"
             aria-label="Back to Home"
-            className="h-8 w-8 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center shrink-0 hover:bg-black transition-colors"
+            className="h-8 w-8 rounded-full bg-gradient-to-br from-[#0A84FF] via-[#32ADE6] to-[#30D1C8] text-white flex items-center justify-center shrink-0 shadow-[0_3px_10px_-2px_rgba(0,122,255,0.45)] ring-1 ring-white/50 hover:brightness-105 transition-all"
           >
             <FileText className="w-3.5 h-3.5" />
           </button>
@@ -106,27 +110,27 @@ export const TopBar: React.FC<TopBarProps> = ({
             value={filename}
             onChange={(e) => setFilename(e.target.value)}
             aria-label="Document filename"
-            className="text-[13px] font-semibold text-[#1D1D1F] bg-transparent hover:bg-black/[0.04] focus:bg-white rounded-lg px-2 py-1 truncate min-w-0 w-full border border-transparent focus:border-black/15 outline-none"
+            className="text-[13px] font-semibold text-[#1D1D1F] bg-transparent hover:bg-white/60 focus:bg-white rounded-lg px-2 py-1 truncate min-w-0 w-full border border-transparent focus:border-[#007AFF]/40 outline-none"
           />
-          <span className="hidden lg:inline-flex shrink-0 rounded-full bg-black/[0.05] px-2 py-0.5 text-[10px] font-medium text-[#6E6E73] tabular-nums">
+          <span className="hidden lg:inline-flex shrink-0 rounded-full bg-[#007AFF]/12 border border-[#007AFF]/20 px-2 py-0.5 text-[10px] font-semibold text-[#0066D6] tabular-nums">
             {pageCount}p
           </span>
         </div>
 
-        {/* Center: Crisp monochrome frosted tool dock */}
-        <div className="flex items-center gap-2 overflow-x-auto py-0.5">
+        {/* Center: Translucent frosted tool dock with iOS System Blue active states */}
+        <div className="relative z-10 flex items-center gap-2 overflow-x-auto py-0.5">
           <GlassButtonGroup
             aria-label="Editing tools"
             size="sm"
             material="tinted"
-            className="bg-black/[0.04] text-[#1D1D1F] border border-black/[0.06]"
+            className="bg-white/45 text-[#1D1D1F] border border-white/70 backdrop-blur-xl"
           >
             <GlassButtonGroupItem
               aria-label="Undo"
               title="Undo (Ctrl+Z)"
               disabled={pastLen === 0}
               onClick={undo}
-              className="!text-[#424245]"
+              className="!text-[#3A3A3C] hover:!text-[#007AFF]"
             >
               <Undo2 />
             </GlassButtonGroupItem>
@@ -135,7 +139,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="Redo (Ctrl+Y)"
               disabled={futureLen === 0}
               onClick={redo}
-              className="!text-[#424245]"
+              className="!text-[#3A3A3C] hover:!text-[#007AFF]"
             >
               <Redo2 />
             </GlassButtonGroupItem>
@@ -146,7 +150,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-label="Insert Image"
               title="Insert Image"
               onClick={() => imageInputRef.current?.click()}
-              className="!text-[#424245]"
+              className="!text-[#3A3A3C] hover:!text-[#007AFF]"
             >
               <ImagePlus />
             </GlassButtonGroupItem>
@@ -154,7 +158,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-label="Shapes"
               title="Shapes"
               onClick={() => setShapesOpen((v) => !v)}
-              className={isShapeActive ? '!bg-[#1D1D1F] !text-white' : '!text-[#424245]'}
+              className={isShapeActive ? '!bg-[#007AFF] !text-white' : '!text-[#3A3A3C] hover:!text-[#007AFF]'}
             >
               <span className="inline-flex items-center gap-0.5">
                 {SHAPE_TOOLS.find((t) => t.tool === activeTool)?.icon ?? <Square className="w-3.5 h-3.5" />}
@@ -162,10 +166,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
             </GlassButtonGroupItem>
             {toolItem('draw', 'Draw / Signature', <PenTool />)}
-            {toolItem('highlight', 'Highlight Annotation', <Highlighter />)}
-            {toolItem('note', 'Sticky Note Annotation', <StickyNote />)}
-            {toolItem('whiteout', 'Whiteout / True Redact', <Eraser />)}
-            {toolItem('link', 'Add / Edit Link', <Link2 />)}
+            {toolItem('highlight', 'Highlight Annotation', <Highlighter />, '!bg-[#FF9500]')}
+            {toolItem('note', 'Sticky Note Annotation', <StickyNote />, '!bg-[#FF9500]')}
+            {toolItem('whiteout', 'Whiteout / True Redact', <Eraser />, '!bg-[#FF3B30]')}
+            {toolItem('link', 'Add / Edit Link', <Link2 />, '!bg-[#0099CC]')}
             {toolItem('pan', 'Pan (or hold Space)', <Hand />)}
           </GlassButtonGroup>
 
@@ -184,7 +188,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {shapesOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setShapesOpen(false)} />
-              <div className="fixed top-[64px] left-1/2 -translate-x-1/2 z-50 frost-glass-strong rounded-2xl p-1.5 min-w-[152px]">
+              <div className="fixed top-[66px] left-1/2 -translate-x-1/2 z-50 frost-glass-strong ios-sheen rounded-2xl p-1.5 min-w-[156px]">
                 {SHAPE_TOOLS.map((st) => (
                   <button
                     key={st.tool}
@@ -193,10 +197,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                       setTool(st.tool);
                       setShapesOpen(false);
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                    className={`relative z-10 w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                       activeTool === st.tool
-                        ? 'bg-[#1D1D1F] text-white'
-                        : 'text-[#1D1D1F] hover:bg-black/[0.05]'
+                        ? 'bg-[#007AFF] text-white'
+                        : 'text-[#1D1D1F] hover:bg-white/70'
                     }`}
                   >
                     {st.icon}
@@ -208,14 +212,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           )}
         </div>
 
-        {/* Right: Minimal zoom stepper + Preview pill + Export droplet button */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="hidden md:inline-flex items-center h-8 rounded-full bg-black/[0.045] border border-black/[0.05] px-1">
+        {/* Right: Minimal zoom stepper + Preview pill + iOS Blue Export droplet */}
+        <div className="relative z-10 flex items-center gap-1.5 shrink-0">
+          <div className="hidden md:inline-flex items-center h-8 rounded-full bg-white/45 border border-white/70 backdrop-blur-xl px-1">
             <button
               type="button"
               aria-label="Zoom out"
               onClick={() => setZoom(zoom - 0.15)}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-[#424245] hover:bg-white hover:text-[#1D1D1F] transition-colors"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[#3A3A3C] hover:bg-white hover:text-[#007AFF] transition-colors"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
@@ -231,7 +235,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               aria-label="Zoom in"
               onClick={() => setZoom(zoom + 0.15)}
-              className="w-6 h-6 rounded-full flex items-center justify-center text-[#424245] hover:bg-white hover:text-[#1D1D1F] transition-colors"
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[#3A3A3C] hover:bg-white hover:text-[#007AFF] transition-colors"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
@@ -243,7 +247,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             aria-pressed={previewMode}
             className={`h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 transition-all ${
               previewMode
-                ? 'bg-[#1D1D1F] text-white shadow-xs'
+                ? 'bg-[#34C759] text-white shadow-[0_4px_12px_-2px_rgba(52,199,89,0.45)]'
                 : 'frost-pill text-[#1D1D1F]'
             }`}
           >
@@ -254,7 +258,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <GlassActionButton
             material="tinted"
             size="sm"
-            className="bg-[#1D1D1F] text-white"
+            className="bg-[#007AFF] text-white shadow-[0_4px_14px_-2px_rgba(0,122,255,0.45)]"
             pendingLabel="Exporting"
             successLabel="Exported"
             errorLabel="Retry"

@@ -96,10 +96,10 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
   const renderBadge = (status: 'exact' | 'subset' | 'fallback', displayName: string, missing: string[]) => {
     const style =
       status === 'exact'
-        ? 'bg-black/[0.045] text-[#1D1D1F] border-black/10'
+        ? 'bg-[#34C759]/12 text-[#1A7F37] border-[#34C759]/28'
         : status === 'subset'
-          ? 'bg-amber-500/10 text-amber-900 border-amber-600/25'
-          : 'bg-[#D70015]/[0.08] text-[#B00012] border-[#D70015]/25';
+          ? 'bg-[#FF9500]/12 text-[#9A5100] border-[#FF9500]/30'
+          : 'bg-[#FF3B30]/10 text-[#C81E1E] border-[#FF3B30]/28';
     const label = status === 'exact' ? 'Exact Font' : status === 'subset' ? 'Subset Font' : 'Fallback';
     return (
       <div className={`rounded-xl border px-2.5 py-2 text-[11px] ${style}`}>
@@ -241,8 +241,8 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                   onClick={() => patch({ [b.key]: !b.active })}
                   className={`flex-1 h-[30px] rounded-lg border flex items-center justify-center transition-colors ${
                     b.active
-                      ? 'bg-[#1D1D1F] border-[#1D1D1F] text-white'
-                      : 'bg-white/70 border-black/10 text-[#424245] hover:bg-white hover:text-[#1D1D1F]'
+                      ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-xs'
+                      : 'bg-white/70 border-black/10 text-[#424245] hover:bg-white hover:text-[#007AFF]'
                   }`}
                 >
                   {b.icon}
@@ -318,8 +318,8 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                 onClick={() => patch({ align: val })}
                 className={`flex-1 h-8 rounded-lg border flex items-center justify-center transition-colors ${
                   align === val
-                    ? 'bg-[#1D1D1F] border-[#1D1D1F] text-white'
-                    : 'bg-white/70 border-black/10 text-[#424245] hover:bg-white hover:text-[#1D1D1F]'
+                    ? 'bg-[#007AFF] border-[#007AFF] text-white shadow-xs'
+                    : 'bg-white/70 border-black/10 text-[#424245] hover:bg-white hover:text-[#007AFF]'
                 }`}
               >
                 {icon}
@@ -366,7 +366,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
             step={0.05}
             value={opacity}
             onChange={(e) => patch({ opacity: Number(e.target.value) })}
-            className="w-full accent-[#1D1D1F]"
+            className="w-full accent-[#007AFF]"
           />
         </div>
 
@@ -504,7 +504,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.05}
               value={ie.opacity}
               onChange={(e) => updateImageEdit(ie.id, { opacity: Number(e.target.value) })}
-              className="w-full accent-[#1D1D1F]"
+              className="w-full accent-[#007AFF]"
             />
           </div>
         </div>
@@ -536,7 +536,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.05}
               value={ia.opacity}
               onChange={(e) => updateImageAddition(ia.id, { opacity: Number(e.target.value) })}
-              className="w-full accent-[#1D1D1F]"
+              className="w-full accent-[#007AFF]"
             />
           </div>
         </div>
@@ -576,14 +576,14 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                   type="button"
                   onClick={() => updateShape(sh.id, { true_redact: true, fill_hex: '#000000' })}
                   className={`py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
-                    sh.true_redact ? 'bg-[#D70015] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    sh.true_redact ? 'bg-[#FF3B30] text-white shadow-xs' : 'text-[#636366] hover:text-[#FF3B30]'
                   }`}
                 >
                   True Redact
                 </button>
               </div>
               {sh.true_redact && (
-                <div className="flex items-start gap-2 rounded-xl bg-[#D70015]/[0.08] border border-[#D70015]/25 p-2.5 text-[11px] text-[#9B000F]">
+                <div className="flex items-start gap-2 rounded-xl bg-[#FF3B30]/10 border border-[#FF3B30]/28 p-2.5 text-[11px] text-[#C81E1E]">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   Permanently strips underlying text, images, and vector graphics inside this box on export.
                 </div>
@@ -651,7 +651,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.05}
               value={sh.opacity}
               onChange={(e) => updateShape(sh.id, { opacity: Number(e.target.value) })}
-              className="w-full accent-[#1D1D1F]"
+              className="w-full accent-[#007AFF]"
             />
           </div>
         </div>
@@ -807,7 +807,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                     export_value: orig.export_value,
                   })
                 }
-                className="accent-[#1D1D1F]"
+                className="accent-[#007AFF]"
               />
               Checked
             </label>
@@ -897,9 +897,9 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                       className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold shrink-0 border ${
                         f.extractable
                           ? f.is_subset
-                            ? 'bg-amber-500/10 text-amber-900 border-amber-600/25'
-                            : 'bg-black/[0.05] text-[#1D1D1F] border-black/10'
-                          : 'bg-[#D70015]/[0.08] text-[#B00012] border-[#D70015]/25'
+                            ? 'bg-[#FF9500]/12 text-[#9A5100] border-[#FF9500]/30'
+                            : 'bg-[#34C759]/12 text-[#1A7F37] border-[#34C759]/28'
+                          : 'bg-[#FF3B30]/10 text-[#C81E1E] border-[#FF3B30]/28'
                       }`}
                     >
                       {f.extractable ? (f.is_subset ? 'SUBSET' : 'EXACT') : 'FALLBACK'}
