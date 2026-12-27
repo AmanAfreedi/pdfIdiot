@@ -390,12 +390,12 @@ export function App() {
 
       {toast && (
         <div
-          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 rounded-xl shadow-lg border px-4 py-2.5 text-xs font-medium flex items-center gap-2 ${
+          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 rounded-full frost-glass-strong px-4 py-2 text-xs font-medium flex items-center gap-2 ${
             toast.kind === 'success'
-              ? 'bg-white border-[#BBF7D0] text-[#15803D]'
+              ? 'text-[#1D1D1F]'
               : toast.kind === 'warn'
-                ? 'bg-[#FEF3C7] border-[#FCD34D] text-[#92400E]'
-                : 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                ? 'text-amber-900 border-amber-600/25'
+                : 'text-[#B00012] border-[#D70015]/25'
           }`}
         >
           {toast.kind === 'success' ? (

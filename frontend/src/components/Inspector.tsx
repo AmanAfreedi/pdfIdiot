@@ -67,12 +67,13 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
   if (collapsed) {
     return (
-      <aside className="w-10 obsidian-glass rounded-2xl flex flex-col items-center py-2 shrink-0">
+      <aside className="w-10 frost-glass rounded-2xl flex flex-col items-center py-2 shrink-0">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Inspector"
-          className="w-7 h-7 rounded-full text-slate-200 hover:bg-white/[0.08]/15 flex items-center justify-center transition-colors"
+          aria-label="Expand Inspector"
+          className="w-7 h-7 rounded-full text-[#424245] hover:text-[#1D1D1F] hover:bg-black/[0.06] flex items-center justify-center transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -95,19 +96,19 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
   const renderBadge = (status: 'exact' | 'subset' | 'fallback', displayName: string, missing: string[]) => {
     const style =
       status === 'exact'
-        ? 'bg-emerald-500/18 text-emerald-200 border-emerald-400/30'
+        ? 'bg-black/[0.045] text-[#1D1D1F] border-black/10'
         : status === 'subset'
-          ? 'bg-amber-500/18 text-amber-200 border-amber-400/30'
-          : 'bg-red-500/18 text-red-200 border-red-400/30';
+          ? 'bg-amber-500/10 text-amber-900 border-amber-600/25'
+          : 'bg-[#D70015]/[0.08] text-[#B00012] border-[#D70015]/25';
     const label = status === 'exact' ? 'Exact Font' : status === 'subset' ? 'Subset Font' : 'Fallback';
     return (
-      <div className={`rounded-lg border px-2 py-1.5 text-[11px] ${style}`}>
+      <div className={`rounded-xl border px-2.5 py-2 text-[11px] ${style}`}>
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold">{label}</span>
-          <span className="truncate max-w-[140px] opacity-85">{displayName}</span>
+          <span className="truncate max-w-[140px] opacity-75">{displayName}</span>
         </div>
         {missing.length > 0 && (
-          <p className="mt-1 text-[10px] opacity-90">
+          <p className="mt-1 text-[10px] opacity-85">
             Missing from subset: <span className="font-mono font-semibold">{missing.slice(0, 10).join(' ')}</span> — using {displayName} so all glyphs export cleanly.
           </p>
         )}
@@ -152,7 +153,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-white">Text</span>
+          <span className="text-xs font-semibold text-[#1D1D1F]">Text</span>
           <button
             type="button"
             onClick={() => {
@@ -163,7 +164,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                 deleteTextAddition(id);
               }
             }}
-            className="text-xs text-red-300 hover:bg-red-500/20 px-2 py-1 rounded-md inline-flex items-center gap-1"
+            className="text-xs text-[#D70015] hover:bg-[#D70015]/10 px-2 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" /> Delete
           </button>
@@ -172,7 +173,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
         {renderBadge(fontInfo.status, fontInfo.displayName, fontInfo.missingChars)}
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-300 mb-1">Font Family</label>
+          <label className="block text-[11px] font-medium text-[#424245] mb-1">Font Family</label>
           <select
             value={fallbackFamily ? `curated:${fallbackFamily}` : fontId ? `pdf:${fontId}` : 'curated:Arial'}
             onChange={(e) => {
@@ -189,7 +190,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                 patch({ fallback_family: v.slice(8) });
               }
             }}
-            className="w-full rounded-lg glass-input px-2 py-1.5 text-xs outline-none"
+            className="w-full rounded-lg frost-input px-2 py-1.5 text-xs outline-none"
           >
             {extractedList.length > 0 && (
               <optgroup label="Document Fonts">
@@ -212,7 +213,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">Size (pt)</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">Size (pt)</label>
             <input
               type="number"
               min={4}
@@ -220,11 +221,11 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.5}
               value={sizePt}
               onChange={(e) => patch({ font_size_pt: Math.max(4, Number(e.target.value) || 12) })}
-              className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs tabular-nums"
+              className="w-full rounded-lg frost-input px-2 py-1.5 text-xs tabular-nums outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">Style</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">Style</label>
             <div className="flex items-center gap-1">
               {[
                 { active: isBold, key: 'is_bold', icon: <Bold className="w-3.5 h-3.5" />, label: 'Bold' },
@@ -235,11 +236,13 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                   key={b.key}
                   type="button"
                   title={b.label}
+                  aria-label={b.label}
+                  aria-pressed={b.active}
                   onClick={() => patch({ [b.key]: !b.active })}
-                  className={`flex-1 h-[30px] rounded-md border flex items-center justify-center ${
+                  className={`flex-1 h-[30px] rounded-lg border flex items-center justify-center transition-colors ${
                     b.active
-                      ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
-                      : 'bg-white/[0.08]/[0.08] border-white/15 text-slate-300 hover:bg-[#F8FAFC]'
+                      ? 'bg-[#1D1D1F] border-[#1D1D1F] text-white'
+                      : 'bg-white/70 border-black/10 text-[#424245] hover:bg-white hover:text-[#1D1D1F]'
                   }`}
                 >
                   {b.icon}
@@ -250,25 +253,26 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-300 mb-1">Text Color</label>
+          <label className="block text-[11px] font-medium text-[#424245] mb-1">Text Color</label>
           <div className="flex items-center gap-1.5">
             <input
               type="color"
               value={colorHex}
               onChange={(e) => patch({ color_hex: e.target.value })}
-              className="w-8 h-8 rounded border border-white/15 cursor-pointer p-0.5 bg-white/[0.08]"
+              className="w-8 h-8 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-white"
             />
             <input
               type="text"
               value={colorHex}
               onChange={(e) => patch({ color_hex: e.target.value })}
-              className="flex-1 rounded-lg border border-white/15 px-2 py-1.5 text-xs font-mono"
+              className="flex-1 rounded-lg frost-input px-2 py-1.5 text-xs font-mono outline-none"
             />
             <button
               type="button"
               title="Eyedropper"
+              aria-label="Pick color from screen"
               onClick={() => pickColor((hex) => patch({ color_hex: hex }))}
-              className="w-8 h-8 rounded-lg border border-white/15 bg-white/[0.08]/10 hover:bg-white/[0.08]/15 flex items-center justify-center text-slate-300"
+              className="w-8 h-8 rounded-lg border border-black/10 bg-white/70 hover:bg-white flex items-center justify-center text-[#424245] hover:text-[#1D1D1F] transition-colors"
             >
               <Pipette className="w-3.5 h-3.5" />
             </button>
@@ -277,7 +281,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
         {kind === 'text_edit' && (
           <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">
               Cover Background Override
             </label>
             <div className="flex items-center gap-1.5">
@@ -285,12 +289,12 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                 type="color"
                 value={bgFillHex ?? '#FFFFFF'}
                 onChange={(e) => patch({ bg_fill_hex: e.target.value })}
-                className="w-8 h-8 rounded border border-white/15 cursor-pointer p-0.5 bg-white/[0.08]"
+                className="w-8 h-8 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-white"
               />
               <button
                 type="button"
                 onClick={() => patch({ bg_fill_hex: null })}
-                className="text-[11px] text-slate-300 hover:text-white px-2 py-1 rounded border border-white/10"
+                className="text-[11px] text-[#424245] hover:text-[#1D1D1F] hover:bg-black/[0.04] px-2.5 py-1.5 rounded-lg border border-black/10 transition-colors"
               >
                 Auto-sample
               </button>
@@ -299,7 +303,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
         )}
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-300 mb-1">Alignment</label>
+          <label className="block text-[11px] font-medium text-[#424245] mb-1">Alignment</label>
           <div className="flex gap-1">
             {([
               ['left', <AlignLeft className="w-3.5 h-3.5" />],
@@ -309,11 +313,13 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               <button
                 key={val}
                 type="button"
+                aria-label={`Align ${val}`}
+                aria-pressed={align === val}
                 onClick={() => patch({ align: val })}
-                className={`flex-1 h-8 rounded-md border flex items-center justify-center ${
+                className={`flex-1 h-8 rounded-lg border flex items-center justify-center transition-colors ${
                   align === val
-                    ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
-                    : 'bg-white/[0.08]/[0.08] border-white/15 text-slate-300'
+                    ? 'bg-[#1D1D1F] border-[#1D1D1F] text-white'
+                    : 'bg-white/70 border-black/10 text-[#424245] hover:bg-white hover:text-[#1D1D1F]'
                 }`}
               >
                 {icon}
@@ -324,7 +330,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">Line Height</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">Line Height</label>
             <input
               type="number"
               min={0.9}
@@ -332,11 +338,11 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.05}
               value={lineHeight}
               onChange={(e) => patch({ line_height: Number(e.target.value) || 1.2 })}
-              className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs tabular-nums"
+              className="w-full rounded-lg frost-input px-2 py-1.5 text-xs tabular-nums outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">Letter Spacing</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">Letter Spacing</label>
             <input
               type="number"
               min={-5}
@@ -344,13 +350,13 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.2}
               value={letterSpacing}
               onChange={(e) => patch({ letter_spacing: Number(e.target.value) || 0 })}
-              className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs tabular-nums"
+              className="w-full rounded-lg frost-input px-2 py-1.5 text-xs tabular-nums outline-none"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-300 mb-1">
+          <label className="block text-[11px] font-medium text-[#424245] mb-1">
             Opacity ({Math.round(opacity * 100)}%)
           </label>
           <input
@@ -360,11 +366,11 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
             step={0.05}
             value={opacity}
             onChange={(e) => patch({ opacity: Number(e.target.value) })}
-            className="w-full accent-emerald-400"
+            className="w-full accent-[#1D1D1F]"
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-white/10">
+        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.08]">
           {[
             ['X (pt)', Math.round(bbox[0]), (v: number) => patch({ target_bbox: [v, bbox[1], v + (bbox[2] - bbox[0]), bbox[3]] })],
             ['Y (pt)', Math.round(bbox[1]), (v: number) => patch({ target_bbox: [bbox[0], v, bbox[2], v + (bbox[3] - bbox[1])] })],
@@ -372,12 +378,12 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
             ['H (pt)', Math.round(bbox[3] - bbox[1]), (v: number) => patch({ target_bbox: [bbox[0], bbox[1], bbox[2], bbox[1] + Math.max(12, v)] })],
           ].map(([label, val, cb]) => (
             <div key={label as string}>
-              <label className="block text-[10px] text-slate-400 mb-0.5">{label as string}</label>
+              <label className="block text-[10px] text-[#6E6E73] mb-0.5">{label as string}</label>
               <input
                 type="number"
                 value={val as number}
                 onChange={(e) => (cb as (n: number) => void)(Number(e.target.value) || 0)}
-                className="w-full rounded border border-white/15 px-2 py-1 text-xs tabular-nums"
+                className="w-full rounded-lg frost-input px-2 py-1 text-xs tabular-nums outline-none"
               />
             </div>
           ))}
@@ -460,11 +466,11 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
       body = (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white">Image</span>
+            <span className="text-xs font-semibold text-[#1D1D1F]">Image</span>
             <button
               type="button"
               onClick={() => updateImageEdit(ie.id, { deleted: true })}
-              className="text-xs text-red-300 hover:bg-red-500/20 px-2 py-1 rounded-md inline-flex items-center gap-1"
+              className="text-xs text-[#D70015] hover:bg-[#D70015]/10 px-2 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
@@ -472,7 +478,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
           <button
             type="button"
             onClick={() => replaceInputRef.current?.click()}
-            className="w-full h-9 rounded-lg border border-white/15 bg-white/[0.08]/10 hover:bg-white/[0.08]/15 text-xs font-medium flex items-center justify-center gap-1.5"
+            className="w-full h-9 rounded-xl border border-black/10 bg-white/80 hover:bg-white text-[#1D1D1F] text-xs font-medium flex items-center justify-center gap-1.5 shadow-xs transition-colors"
           >
             <ImageIcon className="w-3.5 h-3.5" /> Replace Image
           </button>
@@ -488,7 +494,9 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
             }}
           />
           <div>
-            <label className="block text-[11px] text-slate-300 mb-1">Opacity ({Math.round(ie.opacity * 100)}%)</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">
+              Opacity ({Math.round(ie.opacity * 100)}%)
+            </label>
             <input
               type="range"
               min={0.1}
@@ -496,7 +504,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.05}
               value={ie.opacity}
               onChange={(e) => updateImageEdit(ie.id, { opacity: Number(e.target.value) })}
-              className="w-full accent-emerald-400"
+              className="w-full accent-[#1D1D1F]"
             />
           </div>
         </div>
@@ -508,17 +516,19 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
       body = (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white">Added Image</span>
+            <span className="text-xs font-semibold text-[#1D1D1F]">Added Image</span>
             <button
               type="button"
               onClick={() => deleteImageAddition(ia.id)}
-              className="text-xs text-red-300 hover:bg-red-500/20 px-2 py-1 rounded-md inline-flex items-center gap-1"
+              className="text-xs text-[#D70015] hover:bg-[#D70015]/10 px-2 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
           </div>
           <div>
-            <label className="block text-[11px] text-slate-300 mb-1">Opacity ({Math.round(ia.opacity * 100)}%)</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">
+              Opacity ({Math.round(ia.opacity * 100)}%)
+            </label>
             <input
               type="range"
               min={0.1}
@@ -526,7 +536,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.05}
               value={ia.opacity}
               onChange={(e) => updateImageAddition(ia.id, { opacity: Number(e.target.value) })}
-              className="w-full accent-emerald-400"
+              className="w-full accent-[#1D1D1F]"
             />
           </div>
         </div>
@@ -538,13 +548,13 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
       body = (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white capitalize">
+            <span className="text-xs font-semibold text-[#1D1D1F] capitalize">
               {sh.kind === 'whiteout' ? 'Whiteout / Redact' : sh.kind}
             </span>
             <button
               type="button"
               onClick={() => deleteShape(sh.id)}
-              className="text-xs text-red-300 hover:bg-red-500/20 px-2 py-1 rounded-md inline-flex items-center gap-1"
+              className="text-xs text-[#D70015] hover:bg-[#D70015]/10 px-2 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
@@ -552,12 +562,12 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
           {sh.kind === 'whiteout' && (
             <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-1 p-1 bg-white/10 rounded-lg">
+              <div className="grid grid-cols-2 gap-1 p-1 bg-black/[0.05] rounded-xl">
                 <button
                   type="button"
                   onClick={() => updateShape(sh.id, { true_redact: false, fill_hex: '#FFFFFF' })}
-                  className={`py-1.5 rounded-md text-[11px] font-medium ${
-                    !sh.true_redact ? 'bg-white/[0.08] shadow-xs text-white' : 'text-slate-300'
+                  className={`py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                    !sh.true_redact ? 'bg-white shadow-xs text-[#1D1D1F]' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                   }`}
                 >
                   Cover-Up
@@ -565,15 +575,15 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                 <button
                   type="button"
                   onClick={() => updateShape(sh.id, { true_redact: true, fill_hex: '#000000' })}
-                  className={`py-1.5 rounded-md text-[11px] font-medium ${
-                    sh.true_redact ? 'bg-red-600 text-white' : 'text-slate-300'
+                  className={`py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                    sh.true_redact ? 'bg-[#D70015] text-white shadow-xs' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                   }`}
                 >
                   True Redact
                 </button>
               </div>
               {sh.true_redact && (
-                <div className="flex items-start gap-2 rounded-lg bg-red-500/15 border border-red-400/30 p-2 text-[11px] text-red-200">
+                <div className="flex items-start gap-2 rounded-xl bg-[#D70015]/[0.08] border border-[#D70015]/25 p-2.5 text-[11px] text-[#9B000F]">
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   Permanently strips underlying text, images, and vector graphics inside this box on export.
                 </div>
@@ -584,16 +594,16 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
           {sh.kind !== 'whiteout' && (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">Stroke</label>
+                <label className="block text-[11px] font-medium text-[#424245] mb-1">Stroke</label>
                 <input
                   type="color"
                   value={sh.stroke_hex}
                   onChange={(e) => updateShape(sh.id, { stroke_hex: e.target.value })}
-                  className="w-full h-8 rounded border border-white/15 cursor-pointer p-0.5 bg-white/[0.08]"
+                  className="w-full h-8 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-white"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-300 mb-1">Width (pt)</label>
+                <label className="block text-[11px] font-medium text-[#424245] mb-1">Width (pt)</label>
                 <input
                   type="number"
                   min={0}
@@ -601,7 +611,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                   step={0.5}
                   value={sh.stroke_width_pt}
                   onChange={(e) => updateShape(sh.id, { stroke_width_pt: Number(e.target.value) || 0 })}
-                  className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs tabular-nums"
+                  className="w-full rounded-lg frost-input px-2 py-1.5 text-xs tabular-nums outline-none"
                 />
               </div>
             </div>
@@ -609,19 +619,19 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
           {(sh.kind === 'rect' || sh.kind === 'ellipse' || sh.kind === 'whiteout') && (
             <div>
-              <label className="block text-[11px] text-slate-300 mb-1">Fill Color</label>
+              <label className="block text-[11px] font-medium text-[#424245] mb-1">Fill Color</label>
               <div className="flex items-center gap-1.5">
                 <input
                   type="color"
                   value={sh.fill_hex ?? '#FFFFFF'}
                   onChange={(e) => updateShape(sh.id, { fill_hex: e.target.value })}
-                  className="w-8 h-8 rounded border border-white/15 cursor-pointer p-0.5 bg-white/[0.08]"
+                  className="w-8 h-8 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-white"
                 />
                 {sh.kind !== 'whiteout' && (
                   <button
                     type="button"
                     onClick={() => updateShape(sh.id, { fill_hex: null })}
-                    className="text-[11px] px-2 py-1 rounded border border-white/10 text-slate-300"
+                    className="text-[11px] px-2.5 py-1.5 rounded-lg border border-black/10 text-[#424245] hover:text-[#1D1D1F] hover:bg-black/[0.04] transition-colors"
                   >
                     None
                   </button>
@@ -631,7 +641,9 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
           )}
 
           <div>
-            <label className="block text-[11px] text-slate-300 mb-1">Opacity ({Math.round(sh.opacity * 100)}%)</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">
+              Opacity ({Math.round(sh.opacity * 100)}%)
+            </label>
             <input
               type="range"
               min={0.1}
@@ -639,7 +651,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               step={0.05}
               value={sh.opacity}
               onChange={(e) => updateShape(sh.id, { opacity: Number(e.target.value) })}
-              className="w-full accent-emerald-400"
+              className="w-full accent-[#1D1D1F]"
             />
           </div>
         </div>
@@ -651,27 +663,27 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
       body = (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white">Freehand Stroke</span>
+            <span className="text-xs font-semibold text-[#1D1D1F]">Freehand Stroke</span>
             <button
               type="button"
               onClick={() => deleteFreehand(fh.id)}
-              className="text-xs text-red-300 hover:bg-red-500/20 px-2 py-1 rounded-md inline-flex items-center gap-1"
+              className="text-xs text-[#D70015] hover:bg-[#D70015]/10 px-2 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] text-slate-300 mb-1">Color</label>
+              <label className="block text-[11px] font-medium text-[#424245] mb-1">Color</label>
               <input
                 type="color"
                 value={fh.stroke_hex}
                 onChange={(e) => updateFreehand(fh.id, { stroke_hex: e.target.value })}
-                className="w-full h-8 rounded border border-white/15 cursor-pointer p-0.5 bg-white/[0.08]"
+                className="w-full h-8 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-white"
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-300 mb-1">Width (pt)</label>
+              <label className="block text-[11px] font-medium text-[#424245] mb-1">Width (pt)</label>
               <input
                 type="number"
                 min={0.5}
@@ -679,7 +691,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                 step={0.5}
                 value={fh.stroke_width_pt}
                 onChange={(e) => updateFreehand(fh.id, { stroke_width_pt: Number(e.target.value) || 1 })}
-                className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs tabular-nums"
+                className="w-full rounded-lg frost-input px-2 py-1.5 text-xs tabular-nums outline-none"
               />
             </div>
           </div>
@@ -692,31 +704,31 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
       body = (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white capitalize">{ann.kind} Annotation</span>
+            <span className="text-xs font-semibold text-[#1D1D1F] capitalize">{ann.kind} Annotation</span>
             <button
               type="button"
               onClick={() => deleteAnnotation(ann.id)}
-              className="text-xs text-red-300 hover:bg-red-500/20 px-2 py-1 rounded-md inline-flex items-center gap-1"
+              className="text-xs text-[#D70015] hover:bg-[#D70015]/10 px-2 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
           </div>
           <div>
-            <label className="block text-[11px] text-slate-300 mb-1">Color</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">Color</label>
             <input
               type="color"
               value={ann.color_hex}
               onChange={(e) => upsertAnnotation({ ...ann, color_hex: e.target.value })}
-              className="w-10 h-8 rounded border border-white/15 cursor-pointer p-0.5 bg-white/[0.08]"
+              className="w-10 h-8 rounded-lg border border-black/10 cursor-pointer p-0.5 bg-white"
             />
           </div>
           <div>
-            <label className="block text-[11px] text-slate-300 mb-1">Comment / Content</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">Comment / Content</label>
             <textarea
               rows={4}
               value={ann.content}
               onChange={(e) => upsertAnnotation({ ...ann, content: e.target.value }, false)}
-              className="w-full rounded-lg border border-white/15 p-2 text-xs"
+              className="w-full rounded-lg frost-input p-2 text-xs outline-none"
             />
           </div>
         </div>
@@ -728,27 +740,27 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
       body = (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white">Link</span>
+            <span className="text-xs font-semibold text-[#1D1D1F]">Link</span>
             <button
               type="button"
               onClick={() => deleteLink(lnk.id)}
-              className="text-xs text-red-300 hover:bg-red-500/20 px-2 py-1 rounded-md inline-flex items-center gap-1"
+              className="text-xs text-[#D70015] hover:bg-[#D70015]/10 px-2 py-1 rounded-lg inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete
             </button>
           </div>
           <div>
-            <label className="block text-[11px] text-slate-300 mb-1">URL (URI)</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">URL (URI)</label>
             <input
               type="url"
               value={lnk.uri ?? ''}
               onChange={(e) => upsertLink({ ...lnk, uri: e.target.value, target_page_index: null })}
               placeholder="https://example.com"
-              className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs"
+              className="w-full rounded-lg frost-input px-2 py-1.5 text-xs outline-none"
             />
           </div>
           <div>
-            <label className="block text-[11px] text-slate-300 mb-1">Or Jump to Page #</label>
+            <label className="block text-[11px] font-medium text-[#424245] mb-1">Or Jump to Page #</label>
             <input
               type="number"
               min={1}
@@ -760,7 +772,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                   upsertLink({ ...lnk, uri: null, target_page_index: n - 1 });
                 }
               }}
-              className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs"
+              className="w-full rounded-lg frost-input px-2 py-1.5 text-xs outline-none"
             />
           </div>
         </div>
@@ -773,13 +785,13 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
       const val = upd ? upd.value : orig.value;
       body = (
         <div className="space-y-3">
-          <span className="text-xs font-semibold text-white block">Form Field</span>
-          <div className="text-[11px] text-slate-300">
-            <div><span className="font-medium">Name:</span> {orig.field_name}</div>
-            <div><span className="font-medium">Type:</span> {orig.field_type}</div>
+          <span className="text-xs font-semibold text-[#1D1D1F] block">Form Field</span>
+          <div className="text-[11px] text-[#424245]">
+            <div><span className="font-medium text-[#1D1D1F]">Name:</span> {orig.field_name}</div>
+            <div><span className="font-medium text-[#1D1D1F]">Type:</span> {orig.field_type}</div>
           </div>
           {orig.field_type === 'checkbox' ? (
-            <label className="flex items-center gap-2 text-xs">
+            <label className="flex items-center gap-2 text-xs text-[#1D1D1F]">
               <input
                 type="checkbox"
                 checked={Boolean(val)}
@@ -795,7 +807,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                     export_value: orig.export_value,
                   })
                 }
-                className="accent-emerald-400"
+                className="accent-[#1D1D1F]"
               />
               Checked
             </label>
@@ -815,10 +827,10 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
                   export_value: orig.export_value,
                 })
               }
-              className="w-full rounded-lg border border-white/15 px-2 py-1.5 text-xs"
+              className="w-full rounded-lg frost-input px-2 py-1.5 text-xs outline-none"
             />
           )}
-          <p className="text-[10px] text-slate-400">
+          <p className="text-[10px] text-[#6E6E73]">
             Form field geometry is locked in V1; values update directly in the exported PDF.
           </p>
         </div>
@@ -835,7 +847,7 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
     body = (
       <div className="space-y-5">
         <div>
-          <h3 className="text-xs font-semibold text-white mb-2.5">Document Metadata</h3>
+          <h3 className="text-xs font-semibold text-[#1D1D1F] mb-2.5">Document Metadata</h3>
           <div className="space-y-2">
             {([
               ['title', 'Title'],
@@ -844,12 +856,12 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
               ['keywords', 'Keywords'],
             ] as const).map(([key, label]) => (
               <div key={key}>
-                <label className="block text-[11px] text-slate-300 mb-0.5">{label}</label>
+                <label className="block text-[11px] text-[#6E6E73] mb-0.5">{label}</label>
                 <input
                   type="text"
                   value={metadata[key]}
                   onChange={(e) => updateMetadata({ [key]: e.target.value })}
-                  className="w-full rounded-lg glass-input px-2.5 py-1.5 text-xs outline-none"
+                  className="w-full rounded-lg frost-input px-2.5 py-1.5 text-xs outline-none"
                 />
               </div>
             ))}
@@ -857,37 +869,37 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
         </div>
 
         {activePage && (
-          <div className="pt-3 border-t border-white/[0.10]">
-            <h3 className="text-xs font-semibold text-white mb-1.5">Active Page</h3>
-            <p className="text-[11px] text-slate-300 tabular-nums">
+          <div className="pt-3 border-t border-black/[0.08]">
+            <h3 className="text-xs font-semibold text-[#1D1D1F] mb-1.5">Active Page</h3>
+            <p className="text-[11px] text-[#6E6E73] tabular-nums">
               {Math.round(activePage.width_pt)} × {Math.round(activePage.height_pt)} pt · Rotation{' '}
               {activePage.rotation_delta}°
             </p>
           </div>
         )}
 
-        <div className="pt-3 border-t border-white/[0.10]">
-          <h3 className="text-xs font-semibold text-white mb-2">
+        <div className="pt-3 border-t border-black/[0.08]">
+          <h3 className="text-xs font-semibold text-[#1D1D1F] mb-2">
             Loaded Fonts ({fontList.length})
           </h3>
           {fontList.length === 0 ? (
-            <p className="text-[11px] text-slate-400">No embedded fonts detected yet.</p>
+            <p className="text-[11px] text-[#6E6E73]">No embedded fonts detected yet.</p>
           ) : (
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
               {fontList.map((f) => (
                 <div
                   key={f.font_id}
-                  className="rounded-xl border border-white/[0.12] bg-white/[0.08]/[0.06] px-2.5 py-1.5 text-[11px]"
+                  className="rounded-xl border border-black/[0.08] bg-white/60 px-2.5 py-1.5 text-[11px]"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="font-medium text-slate-100 truncate">{f.base_family}</span>
+                    <span className="font-medium text-[#1D1D1F] truncate">{f.base_family}</span>
                     <span
                       className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold shrink-0 border ${
                         f.extractable
                           ? f.is_subset
-                            ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
-                            : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
-                          : 'bg-red-500/20 text-red-200 border-red-400/30'
+                            ? 'bg-amber-500/10 text-amber-900 border-amber-600/25'
+                            : 'bg-black/[0.05] text-[#1D1D1F] border-black/10'
+                          : 'bg-[#D70015]/[0.08] text-[#B00012] border-[#D70015]/25'
                       }`}
                     >
                       {f.extractable ? (f.is_subset ? 'SUBSET' : 'EXACT') : 'FALLBACK'}
@@ -900,15 +912,15 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
         </div>
 
         {allWarnings.length > 0 && (
-          <div className="pt-3 border-t border-white/[0.10]">
-            <h3 className="text-xs font-semibold text-amber-300 mb-2 inline-flex items-center gap-1.5">
+          <div className="pt-3 border-t border-black/[0.08]">
+            <h3 className="text-xs font-semibold text-amber-800 mb-2 inline-flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5" /> Notices ({allWarnings.length})
             </h3>
             <div className="space-y-1.5">
               {allWarnings.map((w, i) => (
                 <div
                   key={`${w.code}_${i}`}
-                  className="rounded-xl bg-amber-500/15 border border-amber-400/30 px-2.5 py-1.5 text-[11px] text-amber-100"
+                  className="rounded-xl bg-amber-500/10 border border-amber-600/25 px-2.5 py-1.5 text-[11px] text-amber-900"
                 >
                   {w.message}
                 </div>
@@ -921,16 +933,17 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
   }
 
   return (
-    <aside className="w-[276px] obsidian-glass rounded-2xl flex flex-col shrink-0 overflow-hidden text-slate-100">
-      <div className="h-9 px-3 border-b border-white/[0.10] flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+    <aside className="w-[276px] frost-glass rounded-2xl flex flex-col shrink-0 overflow-hidden text-[#1D1D1F]">
+      <div className="h-10 px-3.5 border-b border-black/[0.08] flex items-center justify-between">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6E6E73]">
           Inspector
         </span>
         <button
           type="button"
           onClick={() => setCollapsed(true)}
           title="Collapse Inspector"
-          className="w-6 h-6 rounded-full text-slate-300 hover:bg-white/[0.08]/15 flex items-center justify-center"
+          aria-label="Collapse Inspector"
+          className="w-6 h-6 rounded-full text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.06] flex items-center justify-center transition-colors"
         >
           <ChevronRight className="w-3.5 h-3.5" />
         </button>

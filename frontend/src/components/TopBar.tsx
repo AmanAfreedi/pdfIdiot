@@ -6,7 +6,6 @@ import {
   Eraser,
   Eye,
   FileText,
-  FolderOpen,
   Hand,
   Highlighter,
   ImagePlus,
@@ -24,7 +23,6 @@ import {
 } from 'lucide-react';
 import {
   GlassActionButton,
-  GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
@@ -55,6 +53,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const filename = useEditorStore((s) => s.filename);
   const setFilename = useEditorStore((s) => s.setFilename);
+  const pageCount = useEditorStore((s) => s.pages.length);
   const activeTool = useEditorStore((s) => s.activeTool);
   const setTool = useEditorStore((s) => s.setTool);
   const zoom = useEditorStore((s) => s.zoom);
@@ -80,7 +79,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         aria-pressed={active}
         title={label}
         onClick={() => setTool(tool)}
-        className={active ? '!bg-emerald-500/80 !text-white' : '!text-slate-200'}
+        className={active ? '!bg-[#1D1D1F] !text-white' : '!text-[#424245] hover:!text-[#1D1D1F]'}
       >
         {icon}
       </GlassButtonGroupItem>
@@ -88,49 +87,46 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <div className="px-2.5 pt-2.5 pb-1.5 shrink-0 z-30">
-      <header className="h-[54px] obsidian-glass-strong rounded-2xl px-3 flex items-center justify-between gap-2 select-none">
-        {/* Left: Brand + Filename */}
-        <div className="flex items-center gap-2 min-w-0 max-w-[240px]">
+    <div className="px-3 pt-2.5 pb-1.5 shrink-0 z-30">
+      {/* Redesigned macOS Preview / Apple Frost Unified Navbar */}
+      <header className="h-[52px] frost-glass-strong rounded-full pl-2.5 pr-2 flex items-center justify-between gap-3 select-none">
+        {/* Left: Home mark + clean filename + subtle page pill */}
+        <div className="flex items-center gap-2 min-w-0 max-w-[260px]">
           <button
             type="button"
             onClick={onCloseDoc}
             title="Back to Home"
-            className="h-8 w-8 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-emerald-200 flex items-center justify-center shrink-0 hover:bg-emerald-500/35 transition-colors"
+            aria-label="Back to Home"
+            className="h-8 w-8 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center shrink-0 hover:bg-black transition-colors"
           >
-            <FileText className="w-4 h-4" />
+            <FileText className="w-3.5 h-3.5" />
           </button>
           <input
             type="text"
             value={filename}
             onChange={(e) => setFilename(e.target.value)}
             aria-label="Document filename"
-            className="text-sm font-medium text-white bg-transparent hover:bg-white/10 focus:bg-white/12 rounded-lg px-2 py-1 truncate min-w-0 w-full border border-transparent focus:border-emerald-400/50 outline-none"
+            className="text-[13px] font-semibold text-[#1D1D1F] bg-transparent hover:bg-black/[0.04] focus:bg-white rounded-lg px-2 py-1 truncate min-w-0 w-full border border-transparent focus:border-black/15 outline-none"
           />
-          <button
-            type="button"
-            onClick={onCloseDoc}
-            title="Open another PDF"
-            className="h-7 w-7 rounded-full text-slate-300 hover:bg-white/10 hover:text-white flex items-center justify-center shrink-0"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-          </button>
+          <span className="hidden lg:inline-flex shrink-0 rounded-full bg-black/[0.05] px-2 py-0.5 text-[10px] font-medium text-[#6E6E73] tabular-nums">
+            {pageCount}p
+          </span>
         </div>
 
-        {/* Center: Unified WebGL2 GlassButtonGroup */}
-        <div className="flex items-center gap-2 overflow-x-auto py-1">
+        {/* Center: Crisp monochrome frosted tool dock */}
+        <div className="flex items-center gap-2 overflow-x-auto py-0.5">
           <GlassButtonGroup
             aria-label="Editing tools"
             size="sm"
             material="tinted"
-            className="bg-white/10 text-slate-100 border border-white/15"
+            className="bg-black/[0.04] text-[#1D1D1F] border border-black/[0.06]"
           >
             <GlassButtonGroupItem
               aria-label="Undo"
               title="Undo (Ctrl+Z)"
               disabled={pastLen === 0}
               onClick={undo}
-              className="!text-slate-200"
+              className="!text-[#424245]"
             >
               <Undo2 />
             </GlassButtonGroupItem>
@@ -139,18 +135,18 @@ export const TopBar: React.FC<TopBarProps> = ({
               title="Redo (Ctrl+Y)"
               disabled={futureLen === 0}
               onClick={redo}
-              className="!text-slate-200"
+              className="!text-[#424245]"
             >
               <Redo2 />
             </GlassButtonGroupItem>
-            <GlassButtonGroupSeparator className="bg-white/15" />
+            <GlassButtonGroupSeparator className="bg-black/10" />
             {toolItem('select', 'Select / Edit Text', <MousePointer2 />)}
             {toolItem('text', 'Add Text Box', <Type />)}
             <GlassButtonGroupItem
               aria-label="Insert Image"
               title="Insert Image"
               onClick={() => imageInputRef.current?.click()}
-              className="!text-slate-200"
+              className="!text-[#424245]"
             >
               <ImagePlus />
             </GlassButtonGroupItem>
@@ -158,7 +154,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-label="Shapes"
               title="Shapes"
               onClick={() => setShapesOpen((v) => !v)}
-              className={isShapeActive ? '!bg-emerald-500/80 !text-white' : '!text-slate-200'}
+              className={isShapeActive ? '!bg-[#1D1D1F] !text-white' : '!text-[#424245]'}
             >
               <span className="inline-flex items-center gap-0.5">
                 {SHAPE_TOOLS.find((t) => t.tool === activeTool)?.icon ?? <Square className="w-3.5 h-3.5" />}
@@ -188,7 +184,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           {shapesOpen && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setShapesOpen(false)} />
-              <div className="fixed top-[66px] left-1/2 -translate-x-1/2 z-50 obsidian-glass-strong rounded-2xl p-1.5 min-w-[156px]">
+              <div className="fixed top-[64px] left-1/2 -translate-x-1/2 z-50 frost-glass-strong rounded-2xl p-1.5 min-w-[152px]">
                 {SHAPE_TOOLS.map((st) => (
                   <button
                     key={st.tool}
@@ -199,8 +195,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                     }}
                     className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                       activeTool === st.tool
-                        ? 'bg-emerald-500/80 text-white'
-                        : 'text-slate-100 hover:bg-white/10'
+                        ? 'bg-[#1D1D1F] text-white'
+                        : 'text-[#1D1D1F] hover:bg-black/[0.05]'
                     }`}
                   >
                     {st.icon}
@@ -212,51 +208,60 @@ export const TopBar: React.FC<TopBarProps> = ({
           )}
         </div>
 
-        {/* Right: Zoom + Preview + Export PDF */}
-        <div className="flex items-center gap-2 shrink-0">
-          <GlassButtonGroup
-            aria-label="Zoom controls"
-            size="sm"
-            material="tinted"
-            className="hidden md:inline-flex bg-white/10 text-slate-100 border border-white/15"
-          >
-            <GlassButtonGroupItem aria-label="Zoom out" onClick={() => setZoom(zoom - 0.15)} className="!text-slate-200">
-              <ZoomOut />
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem aria-label="Fit width" onClick={onFitWidth} className="!text-white">
-              <span className="text-xs font-semibold tabular-nums px-1">{Math.round(zoom * 100)}%</span>
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem aria-label="Zoom in" onClick={() => setZoom(zoom + 0.15)} className="!text-slate-200">
-              <ZoomIn />
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
+        {/* Right: Minimal zoom stepper + Preview pill + Export droplet button */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="hidden md:inline-flex items-center h-8 rounded-full bg-black/[0.045] border border-black/[0.05] px-1">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              onClick={() => setZoom(zoom - 0.15)}
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[#424245] hover:bg-white hover:text-[#1D1D1F] transition-colors"
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onFitWidth}
+              title="Fit width"
+              className="px-1.5 text-[11.5px] font-semibold text-[#1D1D1F] tabular-nums min-w-[44px]"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              onClick={() => setZoom(zoom + 0.15)}
+              className="w-6 h-6 rounded-full flex items-center justify-center text-[#424245] hover:bg-white hover:text-[#1D1D1F] transition-colors"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-          <GlassButton
-            size="sm"
-            material="tinted"
-            icon={<Eye />}
-            iconPosition="start"
+          <button
+            type="button"
             onClick={() => setPreviewMode(!previewMode)}
-            className={
+            aria-pressed={previewMode}
+            className={`h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1.5 transition-all ${
               previewMode
-                ? 'bg-[#D4B483]/85 text-[#0A0F12] border border-[#E5CFA3]/50'
-                : 'bg-white/12 text-white border border-white/22'
-            }
+                ? 'bg-[#1D1D1F] text-white shadow-xs'
+                : 'frost-pill text-[#1D1D1F]'
+            }`}
           >
-            {previewMode ? 'Edit' : 'Preview'}
-          </GlassButton>
+            <Eye className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{previewMode ? 'Edit' : 'Preview'}</span>
+          </button>
 
           <GlassActionButton
             material="tinted"
             size="sm"
-            className="bg-emerald-600/85 text-white border border-emerald-300/40"
+            className="bg-[#1D1D1F] text-white"
             pendingLabel="Exporting"
             successLabel="Exported"
             errorLabel="Retry"
             resetAfter={2000}
             onAction={onExport}
           >
-            Export PDF
+            Export
           </GlassActionButton>
         </div>
       </header>
