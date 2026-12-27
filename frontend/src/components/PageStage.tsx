@@ -167,6 +167,14 @@ export const PageStage: React.FC<PageStageProps> = ({
   const [draftRect, setDraftRect] = useState<BBox | null>(null);
   const [draftPoints, setDraftPoints] = useState<[number, number][] | null>(null);
   const [openNoteId, setOpenNoteId] = useState<string | null>(null);
+  const [isDraggingText, setIsDraggingText] = useState(false);
+  const [bakedPreview, setBakedPreview] = useState<{
+    key: string;
+    url: string;
+    ids: Set<string>;
+  } | null>(null);
+  const bakedUrlRef = useRef<string | null>(null);
+  const prevEditingTextIdRef = useRef<string | null>(null);
 
   const drawStartRef = useRef<[number, number] | null>(null);
   const dragRef = useRef<{
@@ -189,6 +197,10 @@ export const PageStage: React.FC<PageStageProps> = ({
   const innerHeightPx = ptToPx(pageSpec.height_pt, zoom);
 
   const puid = pageSpec.page_uid;
+  const pageTextEdits = useMemo(
+    () => Object.values(textEdits).filter((t) => t.page_uid === puid),
+    [textEdits, puid],
+  );
   const pageTextAdds = useMemo(() => textAdditions.filter((t) => t.page_uid === puid), [textAdditions, puid]);
   const pageImgAdds = useMemo(() => imageAdditions.filter((i) => i.page_uid === puid), [imageAdditions, puid]);
   const pageShapes = useMemo(() => shapes.filter((s) => s.page_uid === puid), [shapes, puid]);
@@ -233,6 +245,9 @@ export const PageStage: React.FC<PageStageProps> = ({
         } else if (drag.targetKind === 'image_edit' && drag.origImg) {
           ensureImageEdit(puid, drag.origImg.id, drag.origImg.xref, drag.origImg.bbox);
         }
+        if (drag.targetKind === 'text_edit' || drag.targetKind === 'text_add') {
+          setIsDraggingText(true);
+        }
         drag.pushed = true;
       }
 
@@ -269,8 +284,13 @@ export const PageStage: React.FC<PageStageProps> = ({
 
     const onUp = () => {
       if (dragRef.current) {
+        const wasTextDrag =
+          dragRef.current.targetKind === 'text_edit' || dragRef.current.targetKind === 'text_add';
         dragRef.current = null;
         setGuides({ x: null, y: null });
+        if (wasTextDrag) {
+          setIsDraggingText(false);
+        }
       }
     };
 
@@ -535,12 +555,118 @@ export const PageStage: React.FC<PageStageProps> = ({
     return out;
   }, [pageDesc, links, puid]);
 
+  // Auto-bake committed text edits & additions through PyMuPDF the instant focus leaves
+  // so Edit mode shows the exact rendered PDF font, weight, baseline, and kerning without clicking Preview.
+  const committedTextEdits = useMemo(
+    () => pageTextEdits.filter((t) => t.id !== editingTextId),
+    [pageTextEdits, editingTextId],
+  );
+  const committedTextAdds = useMemo(
+    () => pageTextAdds.filter((t) => t.id !== editingTextId),
+    [pageTextAdds, editingTextId],
+  );
+  const bakedKey = useMemo(() => {
+    if (committedTextEdits.length === 0 && committedTextAdds.length === 0) return '';
+    return JSON.stringify({
+      te: committedTextEdits,
+      ta: committedTextAdds,
+    });
+  }, [committedTextEdits, committedTextAdds]);
+
+  useEffect(() => {
+    const justBlurred = prevEditingTextIdRef.current !== null && editingTextId === null;
+    prevEditingTextIdRef.current = editingTextId;
+
+    if (previewMode || !sessionId || isDraggingText) return;
+
+    if (!bakedKey) {
+      if (bakedUrlRef.current) {
+        URL.revokeObjectURL(bakedUrlRef.current);
+        bakedUrlRef.current = null;
+      }
+      setBakedPreview(null);
+      return;
+    }
+
+    if (bakedPreview?.key === bakedKey) return;
+
+    let cancelled = false;
+    const delayMs = justBlurred ? 0 : 120;
+    const ids = new Set<string>([
+      ...committedTextEdits.map((t) => t.id),
+      ...committedTextAdds.map((t) => t.id),
+    ]);
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const { blobUrl } = await apiClient.previewPage(
+          sessionId,
+          0,
+          {
+            pages: [{ ...pageSpec, rotation_delta: 0 }],
+            text_edits: committedTextEdits,
+            text_additions: committedTextAdds,
+            image_edits: [],
+            image_additions: [],
+            shapes: [],
+            freehand: [],
+            links: [],
+            form_updates: [],
+            annotations: [],
+            metadata: null,
+          },
+          144,
+        );
+        if (cancelled) {
+          URL.revokeObjectURL(blobUrl);
+          return;
+        }
+        const prev = bakedUrlRef.current;
+        bakedUrlRef.current = blobUrl;
+        setBakedPreview({ key: bakedKey, url: blobUrl, ids });
+        if (prev && prev !== blobUrl) {
+          URL.revokeObjectURL(prev);
+        }
+      } catch {
+        // Keep HTML overlay fallback if preview render fails
+      }
+    }, delayMs);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    bakedKey,
+    bakedPreview?.key,
+    committedTextEdits,
+    committedTextAdds,
+    editingTextId,
+    isDraggingText,
+    pageSpec,
+    previewMode,
+    sessionId,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      if (bakedUrlRef.current) {
+        URL.revokeObjectURL(bakedUrlRef.current);
+        bakedUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const hasFreshBaked = Boolean(bakedPreview && bakedPreview.key === bakedKey && !isDraggingText);
+
   const backdropSrc =
     previewMode && previewUrl
       ? previewUrl
-      : !pageSpec.is_blank && sessionId
-        ? apiClient.pageRenderUrl(sessionId, pageSpec.source_doc_id, pageSpec.source_page_index, 144)
-        : null;
+      : bakedPreview?.url
+        ? bakedPreview.url
+        : !pageSpec.is_blank && sessionId
+          ? apiClient.pageRenderUrl(sessionId, pageSpec.source_doc_id, pageSpec.source_page_index, 144)
+          : null;
 
   const isSelected = (kind: string, id: string) =>
     selectedRef?.kind === kind && selectedRef.id === id && selectedRef.page_uid === puid;
@@ -946,10 +1072,15 @@ export const PageStage: React.FC<PageStageProps> = ({
                 loadedFontFamilies,
               );
 
+              const isBaked =
+                !editing &&
+                hasFreshBaked &&
+                Boolean(bakedPreview?.ids.has(run.id));
+
               return (
                 <React.Fragment key={run.id}>
-                  {/* Local sampled-background mask when actually edited, editing, or deleted */}
-                  {(isModified || editing) && (
+                  {/* Local sampled-background mask when editing, dragging, or awaiting fresh PyMuPDF render */}
+                  {(isModified || editing) && !isBaked && (
                     <div
                       style={{
                         left: origBox.left - 0.5,
@@ -994,6 +1125,7 @@ export const PageStage: React.FC<PageStageProps> = ({
                         width: (edit?.is_multiline ?? run.is_multiline) ? box.width : undefined,
                         minHeight: box.height,
                         opacity: edit?.opacity ?? 1,
+                        backgroundColor: editing ? maskBg : undefined,
                       }}
                       className={`absolute z-[15] ${
                         editing
@@ -1005,7 +1137,7 @@ export const PageStage: React.FC<PageStageProps> = ({
                               : 'pointer-events-none'
                       }`}
                     >
-                      {(isModified || editing) && (
+                      {(isModified || editing) && !isBaked && (
                         <UncontrolledTextSurface
                           value={textVal}
                           editing={editing}
@@ -1065,6 +1197,11 @@ export const PageStage: React.FC<PageStageProps> = ({
                 fonts,
                 loadedFontFamilies,
               );
+              const isBaked =
+                !editing &&
+                hasFreshBaked &&
+                Boolean(bakedPreview?.ids.has(ta.id));
+
               return (
                 <div
                   key={ta.id}
@@ -1088,7 +1225,14 @@ export const PageStage: React.FC<PageStageProps> = ({
                     selectObject({ kind: 'text_add', id: ta.id, page_uid: puid });
                     setEditingTextId(ta.id);
                   }}
-                  style={{ left: box.left, top: box.top, width: box.width, minHeight: box.height, opacity: ta.opacity }}
+                  style={{
+                    left: box.left,
+                    top: box.top,
+                    width: box.width,
+                    minHeight: box.height,
+                    opacity: ta.opacity,
+                    backgroundColor: editing ? '#FFFFFF' : undefined,
+                  }}
                   className={`absolute z-20 ${
                     editing
                       ? 'outline outline-2 outline-[#2563EB] z-30'
@@ -1097,24 +1241,26 @@ export const PageStage: React.FC<PageStageProps> = ({
                         : 'hover:outline hover:outline-1 hover:outline-[#2563EB]/50'
                   }`}
                 >
-                  <UncontrolledTextSurface
-                    value={ta.new_text}
-                    editing={editing}
-                    multiline
-                    style={{
-                      fontFamily: fontInfo.cssFamily,
-                      fontSize: `${ptToPx(ta.font_size_pt, zoom)}px`,
-                      color: ta.color_hex,
-                      fontWeight: ta.is_bold ? 700 : 400,
-                      fontStyle: ta.is_italic ? 'italic' : 'normal',
-                      textDecoration: ta.is_underline ? 'underline' : 'none',
-                      lineHeight: ta.line_height,
-                      letterSpacing: `${ptToPx(ta.letter_spacing, zoom)}px`,
-                      textAlign: ta.align,
-                    }}
-                    onChange={(val) => updateTextAddition(ta.id, { new_text: val }, false)}
-                    onEndEdit={() => setEditingTextId(null)}
-                  />
+                  {!isBaked && (
+                    <UncontrolledTextSurface
+                      value={ta.new_text}
+                      editing={editing}
+                      multiline
+                      style={{
+                        fontFamily: fontInfo.cssFamily,
+                        fontSize: `${ptToPx(ta.font_size_pt, zoom)}px`,
+                        color: ta.color_hex,
+                        fontWeight: ta.is_bold ? 700 : 400,
+                        fontStyle: ta.is_italic ? 'italic' : 'normal',
+                        textDecoration: ta.is_underline ? 'underline' : 'none',
+                        lineHeight: ta.line_height,
+                        letterSpacing: `${ptToPx(ta.letter_spacing, zoom)}px`,
+                        textAlign: ta.align,
+                      }}
+                      onChange={(val) => updateTextAddition(ta.id, { new_text: val }, false)}
+                      onEndEdit={() => setEditingTextId(null)}
+                    />
+                  )}
                   {selected && !editing && (
                     <div
                       onPointerDown={(e) => {
