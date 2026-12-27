@@ -76,10 +76,10 @@ export const TopBar: React.FC<TopBarProps> = ({
         aria-label={label}
         aria-pressed={active}
         onClick={() => setTool(tool)}
-        className={`h-8 w-8 rounded-lg flex items-center justify-center transition-colors ${
+        className={`h-8 w-8 rounded-full flex items-center justify-center transition-all duration-200 ${
           active
-            ? 'bg-[#EFF6FF] text-[#2563EB] ring-1 ring-[#2563EB]/30'
-            : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+            ? 'bg-[#0071E3] text-white shadow-[0_4px_12px_-2px_rgba(0,113,227,0.45)] scale-105'
+            : 'text-[#334155] hover:bg-white/75 hover:text-[#0F172A]'
         }`}
       >
         {icon}
@@ -88,7 +88,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <header className="h-[52px] bg-white border-b border-[#E4E5E7] px-3 flex items-center justify-between gap-2 shrink-0 select-none z-30">
+    <div className="px-2 pt-2 pb-1.5 shrink-0 z-30">
+      <header className="h-[52px] liquid-glass-strong rounded-2xl px-3 flex items-center justify-between gap-2 select-none">
       {/* Left: Brand + Filename */}
       <div className="flex items-center gap-2 min-w-0 max-w-[260px]">
         <button
@@ -249,10 +250,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           onClick={() => setPreviewMode(!previewMode)}
           aria-pressed={previewMode}
-          className={`h-8 px-2.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border transition-colors ${
+          className={`h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all ${
             previewMode
-              ? 'bg-[#1E293B] text-white border-[#1E293B]'
-              : 'bg-white text-[#1E293B] border-[#E4E5E7] hover:bg-[#F8FAFC]'
+              ? 'bg-[#0F172A] text-white shadow-sm'
+              : 'liquid-glass-pill text-[#0F172A]'
           }`}
         >
           <Eye className="w-3.5 h-3.5" />
@@ -263,12 +264,13 @@ export const TopBar: React.FC<TopBarProps> = ({
           type="button"
           disabled={exporting}
           onClick={onExport}
-          className="h-8 px-3.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60"
+          className="liquid-btn-primary h-8 px-3.5 rounded-full text-xs font-semibold flex items-center gap-1.5 disabled:opacity-60"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{exporting ? 'Exporting...' : 'Export PDF'}</span>
         </button>
       </div>
-    </header>
+      </header>
+    </div>
   );
 };

@@ -67,12 +67,12 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
 
   if (collapsed) {
     return (
-      <aside className="w-9 bg-white border-l border-[#E4E5E7] flex flex-col items-center py-2 shrink-0">
+      <aside className="w-10 liquid-glass rounded-2xl flex flex-col items-center py-2 shrink-0">
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Inspector"
-          className="w-7 h-7 rounded-md text-[#475569] hover:bg-[#F1F5F9] flex items-center justify-center"
+          className="w-7 h-7 rounded-full text-[#334155] hover:bg-white/75 flex items-center justify-center transition-colors"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -921,8 +921,8 @@ export const Inspector: React.FC<InspectorProps> = ({ onReplaceImageFile }) => {
   }
 
   return (
-    <aside className="w-[272px] bg-white border-l border-[#E4E5E7] flex flex-col shrink-0">
-      <div className="h-9 px-3 border-b border-[#E4E5E7] flex items-center justify-between">
+    <aside className="w-[276px] liquid-glass rounded-2xl flex flex-col shrink-0 overflow-hidden">
+      <div className="h-9 px-3 border-b border-black/[0.06] flex items-center justify-between">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
           Inspector
         </span>

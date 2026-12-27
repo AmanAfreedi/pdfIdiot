@@ -48,7 +48,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   const scannedCount = docWarnings.filter((w) => w.code === 'scanned_page').length;
 
   return (
-    <div ref={scrollRef} className="flex-1 overflow-auto bg-[#EEF2F6] p-6 relative">
+    <div ref={scrollRef} className="flex-1 overflow-auto rounded-2xl p-6 relative">
       {(isSigned || isRestricted || scannedCount > 0) && (
         <div className="max-w-[780px] mx-auto mb-4 space-y-2">
           {isSigned && (

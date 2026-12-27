@@ -350,7 +350,7 @@ export function App() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-[#EEF2F6] overflow-hidden">
+    <div className="h-screen flex flex-col editor-desk overflow-hidden relative">
       <TopBar
         exporting={exporting}
         onExport={handleExport}
@@ -359,7 +359,7 @@ export function App() {
         onCloseDoc={handleCloseDoc}
       />
 
-      <div className="flex-1 flex min-h-0">
+      <div className="flex-1 flex min-h-0 px-2 pb-2 gap-2">
         <PageSidebar onAppendPdf={handleAppendPdf} onJumpToPage={handleJumpToPage} />
         <CanvasViewport
           scrollRef={scrollRef}

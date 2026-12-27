@@ -25,8 +25,8 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F172A]/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-[#E4E5E7] shadow-xl w-full max-w-[400px] p-6">
+    <div className="fixed inset-0 z-50 bg-[#0F172A]/25 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="liquid-glass-strong rounded-3xl shadow-2xl w-full max-w-[400px] p-6 animate-fade-up">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center">
