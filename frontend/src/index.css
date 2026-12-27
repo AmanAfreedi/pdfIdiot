@@ -3,20 +3,16 @@
 @source "./**/*.{ts,tsx,js,jsx}";
 
 :root {
-  --color-canvas: #F3F6FB;
-  --color-desk: #ECF1F8;
-  --color-ink: #1D1D1F;
-  --color-ink-secondary: #3A3A3C;
-  --color-muted: #636366;
-  --color-subtle: #8E8E93;
-  --color-hairline: rgba(15, 23, 42, 0.08);
-  --color-ios-blue: #007AFF;
-  --color-ios-cyan: #32ADE6;
-  --color-ios-teal: #00A3A3;
-  --color-ios-green: #34C759;
-  --color-ios-amber: #FF9500;
-  --color-ios-red: #FF3B30;
-  --color-ios-indigo: #5856D6;
+  --color-canvas: #1D2530;
+  --color-desk: #1E2733;
+  --color-ink: rgba(255, 255, 255, 0.96);
+  --color-ink-secondary: rgba(255, 255, 255, 0.78);
+  --color-muted: rgba(255, 255, 255, 0.60);
+  --color-ios-blue: #0A84FF;
+  --color-ios-cyan: #64D2FF;
+  --color-ios-green: #30D158;
+  --color-ios-amber: #FF9F0A;
+  --color-ios-red: #FF453A;
   --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -31,7 +27,7 @@
     font-family: var(--font-body);
     color: var(--color-ink);
     background-color: var(--color-canvas);
-    color-scheme: light;
+    color-scheme: dark;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
@@ -39,7 +35,7 @@
 
   h1, h2, h3, .font-heading {
     font-family: var(--font-heading);
-    letter-spacing: -0.028em;
+    letter-spacing: -0.025em;
   }
 
   button,
@@ -51,184 +47,225 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid rgba(0, 122, 255, 0.6);
+    outline: 2px solid rgba(10, 132, 255, 0.75);
     outline-offset: 2px;
   }
 }
 
-/* Luminous iOS-style ambient wallpaper canvas so real frosted blur & saturation visibly shine through */
+/* Misty alpine sky & slate-lake base canvas (matches clear Liquid Glass Control Center optics) */
 .frost-canvas {
   background:
-    radial-gradient(46% 42% at 14% 12%, rgba(0, 122, 255, 0.24) 0%, rgba(0, 122, 255, 0) 68%),
-    radial-gradient(44% 40% at 86% 14%, rgba(50, 173, 230, 0.26) 0%, rgba(50, 173, 230, 0) 66%),
-    radial-gradient(42% 40% at 80% 78%, rgba(52, 199, 89, 0.18) 0%, rgba(52, 199, 89, 0) 65%),
-    radial-gradient(40% 38% at 18% 82%, rgba(255, 149, 0, 0.17) 0%, rgba(255, 149, 0, 0) 66%),
-    radial-gradient(36% 34% at 52% 48%, rgba(255, 59, 48, 0.08) 0%, rgba(255, 59, 48, 0) 64%),
-    linear-gradient(180deg, #F6F9FF 0%, #EFF4FB 52%, #F3F5FA 100%);
+    radial-gradient(60% 48% at 22% 18%, rgba(206, 218, 232, 0.42) 0%, rgba(120, 138, 160, 0.14) 55%, transparent 80%),
+    radial-gradient(50% 42% at 80% 16%, rgba(164, 186, 210, 0.34) 0%, transparent 72%),
+    radial-gradient(45% 40% at 72% 62%, rgba(92, 128, 168, 0.32) 0%, transparent 72%),
+    radial-gradient(44% 38% at 20% 78%, rgba(154, 136, 118, 0.24) 0%, transparent 70%),
+    linear-gradient(180deg, #5A6B7D 0%, #3F4E5F 32%, #29333F 66%, #171D23 100%);
 }
 
-/* Soft tinted iOS studio desk behind opaque white PDF pages */
+/* Editor studio desk behind crisp opaque white PDF pages */
 .editor-desk {
   background:
-    radial-gradient(42% 38% at 6% 4%, rgba(0, 122, 255, 0.16) 0%, transparent 68%),
-    radial-gradient(38% 36% at 94% 6%, rgba(50, 173, 230, 0.16) 0%, transparent 66%),
-    radial-gradient(40% 36% at 92% 96%, rgba(52, 199, 89, 0.13) 0%, transparent 66%),
-    radial-gradient(38% 36% at 8% 94%, rgba(255, 149, 0, 0.11) 0%, transparent 65%),
-    linear-gradient(180deg, #EEF2F8 0%, #E7EDF6 100%);
+    radial-gradient(52% 44% at 15% 8%, rgba(166, 186, 210, 0.28) 0%, transparent 70%),
+    radial-gradient(46% 42% at 88% 12%, rgba(100, 148, 198, 0.24) 0%, transparent 68%),
+    radial-gradient(44% 40% at 84% 92%, rgba(56, 108, 152, 0.22) 0%, transparent 68%),
+    radial-gradient(42% 38% at 12% 90%, rgba(128, 118, 108, 0.18) 0%, transparent 68%),
+    linear-gradient(180deg, #3C4A59 0%, #27313C 52%, #1B2129 100%);
 }
 
-/* Authentic iOS Liquid Glass — high blur, vibrant saturation, specular inner rims */
+/* Signature iOS 26 / macOS Tahoe CLEAR Liquid Glass panel
+   Low opacity + crisp edge refraction + double diagonal specular border + subtle blur so backdrop shows clearly */
 .frost-glass {
   position: relative;
   background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(255, 255, 255, 0.34) 100%
+    158deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.05) 46%,
+    rgba(210, 224, 240, 0.10) 100%
   );
-  backdrop-filter: blur(36px) saturate(210%) brightness(1.06);
-  -webkit-backdrop-filter: blur(36px) saturate(210%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(16px) saturate(165%) brightness(1.06);
+  -webkit-backdrop-filter: blur(16px) saturate(165%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.94),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.32),
-    inset 0 0 18px 0 rgba(255, 255, 255, 0.22),
-    0 0 0 0.5px rgba(15, 23, 42, 0.06),
-    0 14px 36px -14px rgba(15, 23, 42, 0.14),
-    0 4px 12px -4px rgba(15, 23, 42, 0.05);
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.58),
+    inset 1px 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1.5px 2px 0 rgba(255, 255, 255, 0.30),
+    inset -1px 0 1.5px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 22px 2px rgba(255, 255, 255, 0.06),
+    0 0 0 0.5px rgba(0, 0, 0, 0.28),
+    0 14px 34px -10px rgba(0, 0, 0, 0.38);
 }
 
+/* Stronger optical glass lens for hero navbar, drop zone, and floating cards */
 .frost-glass-strong {
   position: relative;
   background: linear-gradient(
-    152deg,
-    rgba(255, 255, 255, 0.64) 0%,
-    rgba(255, 255, 255, 0.40) 55%,
-    rgba(255, 255, 255, 0.48) 100%
+    155deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.06) 44%,
+    rgba(200, 218, 240, 0.11) 100%
   );
-  backdrop-filter: blur(44px) saturate(220%) brightness(1.08);
-  -webkit-backdrop-filter: blur(44px) saturate(220%) brightness(1.08);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(175%) brightness(1.08);
+  -webkit-backdrop-filter: blur(14px) saturate(175%) brightness(1.08);
+  border: 1px solid rgba(255, 255, 255, 0.30);
   box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.42),
-    inset 0 0 24px 0 rgba(255, 255, 255, 0.28),
-    0 0 0 0.5px rgba(15, 23, 42, 0.07),
-    0 20px 50px -16px rgba(15, 23, 42, 0.16),
-    0 6px 18px -6px rgba(0, 122, 255, 0.08);
+    inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.72),
+    inset 1.5px 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1.5px 2.5px 0 rgba(255, 255, 255, 0.38),
+    inset -1px 0 1.5px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 28px 2px rgba(255, 255, 255, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.34),
+    0 18px 44px -12px rgba(0, 0, 0, 0.45);
 }
 
-/* Curved iOS specular highlight catch */
+/* Masked diagonal specular rim — bright top-left & bottom-right glass edge just like Control Center */
 .ios-sheen::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.2px;
+  pointer-events: none;
+  background: linear-gradient(
+    138deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.22) 26%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(255, 255, 255, 0.24) 76%,
+    rgba(255, 255, 255, 0.78) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Inner subtle caustic reflection sheen inside glass surface */
+.ios-sheen::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.14) 28%,
-    rgba(255, 255, 255, 0) 52%,
-    rgba(255, 255, 255, 0.18) 100%
+  background: radial-gradient(
+    90% 60% at 15% 0%,
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0) 60%
   );
 }
 
+/* Clear glass pill button (matches "Edit Controls" & small icon pills in reference) */
 .frost-pill {
+  position: relative;
   background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.66) 0%,
-    rgba(255, 255, 255, 0.42) 100%
+    160deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.06) 55%,
+    rgba(255, 255, 255, 0.10) 100%
   );
-  backdrop-filter: blur(28px) saturate(200%) brightness(1.06);
-  -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px) saturate(165%) brightness(1.06);
+  -webkit-backdrop-filter: blur(14px) saturate(165%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
-    inset 0 -1px 0 0 rgba(255, 255, 255, 0.25),
-    0 0 0 0.5px rgba(15, 23, 42, 0.07),
-    0 4px 14px -4px rgba(15, 23, 42, 0.08);
+    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.62),
+    inset 0 -1px 1.5px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 0.5px rgba(0, 0, 0, 0.26),
+    0 6px 18px -6px rgba(0, 0, 0, 0.35);
   transition: transform 220ms var(--spring), background 220ms var(--spring), box-shadow 220ms var(--spring);
 }
 
 .frost-pill:hover {
   background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(255, 255, 255, 0.62) 100%
+    160deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.11) 55%,
+    rgba(255, 255, 255, 0.16) 100%
   );
   transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 1),
-    0 0 0 0.5px rgba(0, 122, 255, 0.18),
-    0 8px 22px -6px rgba(0, 122, 255, 0.14);
+    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 1.5px 0 rgba(255, 255, 255, 0.36),
+    0 0 0 0.5px rgba(0, 0, 0, 0.28),
+    0 10px 24px -6px rgba(0, 0, 0, 0.42);
 }
 
-/* Rich iOS System Blue translucent glass primary action pill */
+/* Signature bright white active pill/circle with iOS blue icon (like Bluetooth "On" badge) */
 .ios-blue-pill {
-  background: linear-gradient(180deg, #1E90FF 0%, #007AFF 100%);
+  background: linear-gradient(180deg, #1E90FF 0%, #0A84FF 100%);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.36);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.48),
-    inset 0 -1px 0 0 rgba(0, 74, 173, 0.28),
-    0 6px 18px -4px rgba(0, 122, 255, 0.45);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 0 0 rgba(0, 56, 140, 0.32),
+    0 8px 22px -6px rgba(10, 132, 255, 0.55);
   transition: transform 220ms var(--spring), filter 200ms ease, box-shadow 220ms var(--spring);
 }
 
 .ios-blue-pill:hover {
-  filter: brightness(1.05);
+  filter: brightness(1.07);
   transform: translateY(-1px);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.56),
-    0 10px 24px -4px rgba(0, 122, 255, 0.52);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.62),
+    0 12px 26px -6px rgba(10, 132, 255, 0.62);
 }
 
 .ios-blue-pill:active {
   transform: scale(0.98);
 }
 
-/* Translucent tinted iOS blue glass button */
+/* Clear glass tinted Upload PDF button with crisp specular rim */
 .ios-blue-tint-glass {
   background: linear-gradient(
-    180deg,
-    rgba(0, 122, 255, 0.16) 0%,
-    rgba(50, 173, 230, 0.12) 100%
+    160deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(10, 132, 255, 0.22) 55%,
+    rgba(100, 210, 255, 0.18) 100%
   ) !important;
-  backdrop-filter: blur(26px) saturate(210%) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(210%) !important;
-  color: #0066D6 !important;
-  border: 1px solid rgba(0, 122, 255, 0.28) !important;
+  backdrop-filter: blur(16px) saturate(185%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(185%) brightness(1.08) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.48) !important;
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.72),
-    0 6px 20px -6px rgba(0, 122, 255, 0.24) !important;
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 2px 0 rgba(100, 210, 255, 0.42),
+    0 8px 24px -6px rgba(10, 132, 255, 0.45) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .ios-blue-tint-glass:hover {
   background: linear-gradient(
-    180deg,
-    rgba(0, 122, 255, 0.22) 0%,
-    rgba(50, 173, 230, 0.17) 100%
+    160deg,
+    rgba(255, 255, 255, 0.32) 0%,
+    rgba(10, 132, 255, 0.30) 55%,
+    rgba(100, 210, 255, 0.24) 100%
   ) !important;
 }
 
 .frost-input {
-  background: rgba(255, 255, 255, 0.56);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(15, 23, 42, 0.10);
-  color: #1D1D1F;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.96);
   transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.frost-input:focus {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(0, 122, 255, 0.55);
-  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.14);
+.frost-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
 }
 
-.frost-input option {
-  background: #FFFFFF;
-  color: #1D1D1F;
+.frost-input:focus {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(100, 210, 255, 0.72);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.24);
+}
+
+.frost-input option,
+.frost-input optgroup {
+  background: #1E2733;
+  color: #FFFFFF;
+}
+
+.frost-text-shadow {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
 .frost-card-hover {
@@ -237,21 +274,21 @@
 
 .frost-card-hover:hover {
   transform: translateY(-3px);
-  border-color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.46);
   box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 1),
-    0 0 0 0.5px rgba(0, 122, 255, 0.12),
-    0 24px 48px -18px rgba(15, 23, 42, 0.18),
-    0 8px 22px -10px rgba(0, 122, 255, 0.14);
+    inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1.5px 2px 0 rgba(255, 255, 255, 0.42),
+    0 0 0 0.5px rgba(0, 0, 0, 0.30),
+    0 24px 50px -12px rgba(0, 0, 0, 0.48);
 }
 
 .true-redact-hatch {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(255, 59, 48, 0.36),
-    rgba(255, 59, 48, 0.36) 6px,
-    rgba(29, 29, 31, 0.90) 6px,
-    rgba(29, 29, 31, 0.90) 12px
+    rgba(255, 69, 58, 0.40),
+    rgba(255, 69, 58, 0.40) 6px,
+    rgba(20, 22, 26, 0.92) 6px,
+    rgba(20, 22, 26, 0.92) 12px
   );
 }
 
@@ -266,20 +303,14 @@
 }
 
 @keyframes pulse-ring {
-  0% { transform: scale(0.92); opacity: 0.48; }
+  0% { transform: scale(0.92); opacity: 0.52; }
   75% { transform: scale(1.26); opacity: 0; }
   100% { transform: scale(1.26); opacity: 0; }
-}
-
-@keyframes drift-slow {
-  0%, 100% { transform: translate(0px, 0px) scale(1); }
-  50% { transform: translate(18px, -14px) scale(1.06); }
 }
 
 .animate-float-gentle { animation: float-gentle 6s ease-in-out infinite; }
 .animate-fade-up { animation: fade-up 550ms var(--spring) both; }
 .animate-pulse-ring { animation: pulse-ring 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
-.animate-drift-slow { animation: drift-slow 18s ease-in-out infinite; }
 
 .delay-75 { animation-delay: 75ms; }
 .delay-150 { animation-delay: 150ms; }
@@ -291,10 +322,10 @@
   .frost-glass-strong,
   .frost-pill,
   .frost-input {
-    background: #FFFFFF;
+    background: #27313D;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border-color: #D2D2D7;
+    border-color: rgba(255, 255, 255, 0.24);
   }
 }
 
@@ -314,13 +345,13 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.18);
+  background: rgba(255, 255, 255, 0.22);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 23, 42, 0.30);
+  background: rgba(255, 255, 255, 0.36);
   border: 2px solid transparent;
   background-clip: padding-box;
 }

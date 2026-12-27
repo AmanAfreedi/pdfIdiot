@@ -547,15 +547,15 @@ export const PageStage: React.FC<PageStageProps> = ({
 
   return (
     <div className="flex flex-col items-center">
-      <div className="mb-1.5 text-[11px] font-medium text-[#6E6E73] tabular-nums">
+      <div className="mb-1.5 text-[11px] font-medium text-white/75 frost-text-shadow tabular-nums">
         Page {pageIndex + 1} · {Math.round(effSize.widthPt)} × {Math.round(effSize.heightPt)} pt
-        {previewMode && <span className="ml-2 text-[#1D1D1F] font-semibold">Final PyMuPDF Preview</span>}
+        {previewMode && <span className="ml-2 text-[#64D2FF] font-semibold">Final PyMuPDF Preview</span>}
       </div>
 
       {/* Outer container sized to displayed rotated page dimensions */}
       <div
         style={{ width: outerWidthPx, height: outerHeightPx }}
-        className="relative bg-white shadow-[0_8px_30px_rgba(15,23,42,0.12)] border border-[#CBD5E1]/70 overflow-hidden flex items-center justify-center"
+        className="relative bg-white shadow-[0_20px_50px_rgba(0,0,0,0.45)] border border-white/60 overflow-hidden flex items-center justify-center"
       >
         {previewMode ? (
           backdropSrc ? (
