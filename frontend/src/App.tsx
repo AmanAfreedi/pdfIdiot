@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, FileStack, SlidersHorizontal, X } from 'lucide-react';
 import { apiClient } from './api/client';
 import { CanvasViewport } from './components/CanvasViewport';
 import { EmptyState } from './components/EmptyState';
@@ -37,6 +37,7 @@ export function App() {
   const [unlockError, setUnlockError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ kind: 'success' | 'warn' | 'error'; text: string } | null>(null);
   const [previewUrls, setPreviewUrls] = useState<Record<number, string>>({});
+  const [mobilePanel, setMobilePanel] = useState<'none' | 'pages' | 'inspector'>('none');
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -52,10 +53,15 @@ export function App() {
         return;
       }
       initDocument(doc);
+      if (window.innerWidth < 768 && doc.pages[0]) {
+        const availPx = Math.max(240, window.innerWidth - 36);
+        const basePx = doc.pages[0].width_pt * (96 / 72);
+        setZoom(Math.min(1.0, Math.max(0.4, availPx / basePx)));
+      }
       const loaded = await loadDocumentFonts(doc.session_id, doc.fonts);
       setLoadedFonts(loaded);
     },
-    [initDocument, setLockedSession, setLoadedFonts],
+    [initDocument, setLockedSession, setLoadedFonts, setZoom],
   );
 
   const handleUploadFile = async (file: File) => {
@@ -359,8 +365,12 @@ export function App() {
         onCloseDoc={handleCloseDoc}
       />
 
-      <div className="flex-1 flex min-h-0 px-2 pb-2 gap-2">
-        <PageSidebar onAppendPdf={handleAppendPdf} onJumpToPage={handleJumpToPage} />
+      <div className="flex-1 flex min-h-0 px-2 pb-2 gap-2 relative">
+        {/* Desktop docked sidebars */}
+        <div className="hidden md:flex min-h-0">
+          <PageSidebar onAppendPdf={handleAppendPdf} onJumpToPage={handleJumpToPage} />
+        </div>
+
         <CanvasViewport
           scrollRef={scrollRef}
           previewUrls={previewUrls}
@@ -375,7 +385,60 @@ export function App() {
             inp.click();
           }}
         />
-        <Inspector onReplaceImageFile={handleReplaceImageFile} />
+
+        <div className="hidden md:flex min-h-0">
+          <Inspector onReplaceImageFile={handleReplaceImageFile} />
+        </div>
+
+        {/* Mobile slide-over drawers */}
+        {mobilePanel !== 'none' && (
+          <>
+            <div
+              className="md:hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-xs"
+              onClick={() => setMobilePanel('none')}
+            />
+            {mobilePanel === 'pages' && (
+              <div className="md:hidden fixed inset-y-2 left-2 z-50 flex">
+                <PageSidebar
+                  onAppendPdf={handleAppendPdf}
+                  onJumpToPage={(uid) => {
+                    handleJumpToPage(uid);
+                    setMobilePanel('none');
+                  }}
+                />
+              </div>
+            )}
+            {mobilePanel === 'inspector' && (
+              <div className="md:hidden fixed inset-y-2 right-2 z-50 flex max-w-[90vw]">
+                <Inspector onReplaceImageFile={handleReplaceImageFile} />
+              </div>
+            )}
+          </>
+        )}
+
+        {/* Mobile floating panel toggle pills */}
+        <div className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setMobilePanel((p) => (p === 'pages' ? 'none' : 'pages'))}
+            className={`h-9 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 frost-text-shadow ${
+              mobilePanel === 'pages' ? 'ios-blue-pill' : 'frost-pill text-white'
+            }`}
+          >
+            <FileStack className="w-3.5 h-3.5" />
+            Pages
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePanel((p) => (p === 'inspector' ? 'none' : 'inspector'))}
+            className={`h-9 px-3.5 rounded-full text-xs font-medium inline-flex items-center gap-1.5 frost-text-shadow ${
+              mobilePanel === 'inspector' ? 'ios-blue-pill' : 'frost-pill text-white'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            Inspector
+          </button>
+        </div>
       </div>
 
       {locked && (
