@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "../index.html";
+@source "./**/*.{ts,tsx,js,jsx}";
 
 :root {
   --color-desk: #EEF2F6;
@@ -20,31 +22,33 @@
   --font-body: 'Open Sans', system-ui, -apple-system, sans-serif;
 }
 
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-  font-family: var(--font-body);
-  color: var(--color-ink);
-  background-color: var(--color-desk);
-}
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    font-family: var(--font-body);
+    color: var(--color-ink);
+    background-color: var(--color-desk);
+  }
 
-h1, h2, h3, .font-heading {
-  font-family: var(--font-heading);
-}
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading);
+  }
 
-button,
-[role="button"] {
-  cursor: pointer;
-}
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
 
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* Subtle hatched pattern for True Redact previews */
